@@ -24,9 +24,9 @@ scripts/profile_dataset.py     Profiler generik untuk CSV apa pun
 | Output | Status |
 |--------|--------|
 | Dataset F&B | Selesai (Mendeley, CC BY 4.0) |
-| Dataset e-commerce | Selesai diunduh (Kaggle, Indonesia); lisensi masih harus disalin dari halaman Kaggle |
+| Dataset e-commerce | Selesai (Kaggle, Indonesia, CC BY-SA 4.0) |
 | Dataset farmasi | Dipilih IRPD (Mendeley, Indonesia, CC BY 4.0); belum diunduh |
-| Sumber dan lisensi | F&B selesai; e-commerce menunggu lisensi; farmasi tercatat |
+| Sumber dan lisensi | F&B dan e-commerce selesai; farmasi tercatat (IRPD, CC BY 4.0) |
 | Data dictionary | F&B dan e-commerce selesai; farmasi menunggu |
 | Profiling report | F&B dan e-commerce selesai; farmasi menunggu |
 | Mapping reference | Draft F&B dan e-commerce; farmasi menunggu |
@@ -42,4 +42,5 @@ python scripts/profile_dataset.py data/raw/<sektor>/<file>.csv --date-col <kolom
 
 ## Lisensi data
 
-Dataset F&B: CC BY 4.0, Engel, M. M., Gaol, F. L., Kurniawan, A., & Budiharto, W. (2026), https://doi.org/10.17632/kcgf45y24m.2
+- Dataset F&B: CC BY 4.0, Engel, M. M., Gaol, F. L., Kurniawan, A., & Budiharto, W. (2026), https://doi.org/10.17632/kcgf45y24m.2
+- Dataset e-commerce: CC BY-SA 4.0 (ShareAlike), bakitacos, https://www.kaggle.com/datasets/bakitacos/indonesia-e-commerce-sales-and-shipping-20232025. Lihat `data/raw/ecommerce/LICENSE.md`.

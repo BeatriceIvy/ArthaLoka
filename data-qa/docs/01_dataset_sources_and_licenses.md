@@ -8,7 +8,7 @@ Terakhir diperbarui: 2026-12-05
 | # | Sektor | Dataset | Sumber | Negara | Nyata/Sintetis | Lisensi | Status |
 |---|--------|---------|--------|--------|----------------|---------|--------|
 | 1 | F&B | Anonymous Transactional Dataset v2 | Mendeley Data | Indonesia | Nyata | CC BY 4.0 | Selesai, sudah diprofiling |
-| 2 | E-commerce | Indonesia E-Commerce Sales & Shipping 2023-2025 | Kaggle (bakitacos) | Indonesia | Tampak nyata (format ekspor Shopee), **konfirmasi dari deskripsi Kaggle** | **BELUM DICEK** | Data sudah diunduh dan diprofiling; lisensi menunggu |
+| 2 | E-commerce | Indonesia E-Commerce Sales & Shipping 2023-2025 | Kaggle (bakitacos) | Indonesia | Tampak nyata (format ekspor Shopee), **konfirmasi dari deskripsi Kaggle** | CC BY-SA 4.0 | Selesai, sudah diprofiling |
 | 3 | Farmasi | IRPD: Indonesian Retail Pharmacy Sales and Stock Transaction Dataset (2023-2025) | Mendeley Data | Indonesia | Nyata | CC BY 4.0 | Terverifikasi di halaman sumber; data belum diunduh |
 
 > Lisensi dataset Kaggle harus disalin persis dari tab *Metadata / License* di halaman dataset.
@@ -34,13 +34,14 @@ Engel, M. M., Gaol, F. L., Kurniawan, A., & Budiharto, W. (2026). *Anonymous Tra
 - **Pemilik di Kaggle:** bakitacos
 - **Deskripsi di Kaggle:** "24 bulan data order, pengiriman, dan pembayaran e-commerce yang dianonimkan"
 - **Tanggal unduh:** 2026-12-05
-- **Lisensi:** **ISI DARI HALAMAN KAGGLE** (belum diverifikasi)
+- **Lisensi:** [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) (disalin dari halaman Kaggle, 2026-12-05)
+- **Syarat lisensi:** wajib **atribusi** (nama pembuat, judul, tautan sumber, tautan lisensi, dan keterangan bila ada perubahan) dan **ShareAlike** (dataset turunan/hasil olahan dari data ini harus dibagikan dengan lisensi yang sama, CC BY-SA 4.0). File asli di `data/raw/ecommerce/` tidak diubah dan disertai catatan atribusi `data/raw/ecommerce/LICENSE.md`. Bila nanti dibuat dataset olahan (misalnya di `data/processed/`), beri catatan CC BY-SA 4.0 yang sama. Bagian ini bukan nasihat hukum; konsultasikan ke dosen bila ragu apakah aplikasi ArthaLoka terpengaruh ShareAlike.
 - **Nyata atau sintetis:** isi dari deskripsi Kaggle. Struktur kolom mengikuti ekspor Shopee Seller (status, opsi pengiriman, metode pembayaran, kota/provinsi asli), yang menunjukkan data nyata satu toko.
 - **File lokal (asli, jangan diubah):** `data/raw/ecommerce/` (CSV gabungan, 24 file Clean, 24 file RAW_PUBLIC)
 - **Integritas:** `data/raw/ecommerce/SHA256SUMS.txt`
 - **Catatan versi:** analisis pihak ketiga menyebut 22.766 order, sedangkan file ini berisi 20.848 order. Kemungkinan beda versi; patokan kita adalah file yang ada.
 
-**Sitasi:** isi sesuai format yang diminta halaman Kaggle (pemilik, judul, tahun, URL).
+**Atribusi:** bakitacos, "Indonesia E-Commerce Sales & Shipping 2023-2025", Kaggle, https://www.kaggle.com/datasets/bakitacos/indonesia-e-commerce-sales-and-shipping-20232025, lisensi CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Tahun publikasi: isi dari halaman Kaggle.
 
 ## 3. Farmasi — IRPD (Indonesian Retail Pharmacy Dataset)
 
