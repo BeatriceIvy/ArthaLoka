@@ -9,7 +9,7 @@ Terakhir diperbarui: 2026-12-05
 |---|--------|---------|--------|--------|----------------|---------|--------|
 | 1 | F&B | Anonymous Transactional Dataset v2 | Mendeley Data | Indonesia | Nyata | CC BY 4.0 | Selesai, sudah diprofiling |
 | 2 | E-commerce | Indonesia E-Commerce Sales & Shipping 2023-2025 | Kaggle (bakitacos) | Indonesia | Tampak nyata (format ekspor Shopee), **konfirmasi dari deskripsi Kaggle** | CC BY-SA 4.0 | Selesai, sudah diprofiling |
-| 3 | Farmasi | IRPD: Indonesian Retail Pharmacy Sales and Stock Transaction Dataset (2023-2025) | Mendeley Data | Indonesia | Nyata | CC BY 4.0 | Terverifikasi di halaman sumber; data belum diunduh |
+| 3 | Farmasi | IRPD: Indonesian Retail Pharmacy Sales and Stock Transaction Dataset (2023-2025) | Mendeley Data | Indonesia | Nyata | CC BY 4.0 | Sudah diunduh dan diprofiling dari contoh (1/130 baris); angka pasti lewat `scripts/pharmacy_reference.py` |
 
 > Lisensi dataset Kaggle harus disalin persis dari tab *Metadata / License* di halaman dataset.
 > Jangan diisi dari asumsi.
@@ -52,7 +52,9 @@ Engel, M. M., Gaol, F. L., Kurniawan, A., & Budiharto, W. (2026). *Anonymous Tra
 - **Lisensi:** CC BY 4.0
 - **Isi:** transaksi penjualan dan pergerakan stok dari apotek ritel di Jawa Tengah, 2 Jan 2023 s/d 31 Des 2025. Data nyata dari ekspor POS, informasi pribadi dan pemasok dianonimkan. Ada versi raw dan processed.
 - **File dan baris (menurut halaman sumber):** `sales_raw.csv` 649.656 baris x 35 kolom, `stock_raw.csv` 804.027 x 15, `sales_processed.csv` 627.389 x 35, `stock_processed.csv` 775.560 x 21.
-- **Perhatian ukuran:** file penjualan sangat besar; GitHub menolak file di atas 100 MB. Cek ukuran setelah unduh. Jika besar, jangan commit file penuh: simpan tautan, checksum, dan contoh 1.000 baris.
+- **Perhatian ukuran:** file penjualan sangat besar; GitHub menolak file di atas 100 MB. Data lengkap **tidak disertakan di repo**; yang disertakan hanya contoh di `data/samples/pharmacy/` (lihat `LICENSE.md` di sana untuk atribusi dan keterangan perubahan).
+- **Checksum file asli** (dibaca dari screenshot, cocokkan ulang dengan `Get-FileHash`): `sales_raw.csv` 3FA8E5AD4F1B5BEBDF6F3D4534D86AED3B387A8D1D6B2D9E76BE492C72F248A6; `stock_raw.csv` 951996B4AA357ECAA2E8AC2B74F5483A2E45C96F62F0D15BA053E1E3F68FDA6F.
+- **Tanggal unduh:** 2026-12-05.
 
 **Sitasi (disusun dari metadata halaman):**
 Sutoyo, R. (2026). *IRPD: Indonesian Retail Pharmacy Sales and Stock Transaction Dataset (2023-2025)* (Version 3) [Dataset]. Mendeley Data. https://doi.org/10.17632/w6zjtdjk9m.3
