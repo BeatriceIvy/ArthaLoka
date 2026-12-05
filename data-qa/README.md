@@ -7,12 +7,15 @@ Analytics & Sales Forecasting Platform** (Jobdesk C).
 
 ```
 data/raw/fnb/            Dataset F&B asli (jangan diedit) + SHA256SUMS.txt
+data/raw/ecommerce/      Dataset e-commerce asli (jangan diedit) + SHA256SUMS.txt
 docs/
   01_dataset_sources_and_licenses.md
   02_data_dictionary_fnb.md
+  02b_data_dictionary_ecommerce.md
   03_profiling_report_fnb.md
+  03b_profiling_report_ecommerce.md
   04_mapping_reference.md      (draft, sinkron dengan peran B)
-  05_test_cases.md
+  05_test_cases.md             (F&B dan e-commerce)
 scripts/profile_dataset.py     Profiler generik untuk CSV apa pun
 ```
 
@@ -21,13 +24,13 @@ scripts/profile_dataset.py     Profiler generik untuk CSV apa pun
 | Output | Status |
 |--------|--------|
 | Dataset F&B | Selesai (Mendeley, CC BY 4.0) |
-| Dataset e-commerce | Kandidat dari Kaggle, perlu diunduh dan dicek lisensi |
-| Dataset farmasi | Kandidat dari Kaggle, perlu diunduh dan dicek lisensi |
-| Sumber dan lisensi | F&B selesai; lainnya menunggu |
-| Data dictionary | F&B selesai |
-| Profiling report | F&B selesai |
-| Mapping reference | Draft F&B |
-| Test case | F&B selesai ditulis, belum dijalankan |
+| Dataset e-commerce | Selesai diunduh (Kaggle, Indonesia); lisensi masih harus disalin dari halaman Kaggle |
+| Dataset farmasi | Dipilih IRPD (Mendeley, Indonesia, CC BY 4.0); belum diunduh |
+| Sumber dan lisensi | F&B selesai; e-commerce menunggu lisensi; farmasi tercatat |
+| Data dictionary | F&B dan e-commerce selesai; farmasi menunggu |
+| Profiling report | F&B dan e-commerce selesai; farmasi menunggu |
+| Mapping reference | Draft F&B dan e-commerce; farmasi menunggu |
+| Test case | F&B dan e-commerce selesai ditulis, belum dijalankan |
 | QA report, panduan pengguna | Belum |
 
 ## Menjalankan profiler

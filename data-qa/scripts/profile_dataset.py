@@ -16,7 +16,7 @@ def main():
     ap.add_argument("--amount-col", default=None)
     a = ap.parse_args()
 
-    df = pd.read_csv(a.path, sep=a.sep, engine="python" if a.sep is None else "c")
+    df = pd.read_csv(a.path, sep=a.sep, encoding="utf-8-sig", engine="python" if a.sep is None else "c")
     print(f"# Profile: {a.path}\n")
     print(f"- Rows: {len(df):,}\n- Columns: {df.shape[1]}\n- Full-row duplicates: {df.duplicated().sum():,}\n")
     print("| Column | Dtype | Missing | Missing % | Unique | Example |\n|---|---|---|---|---|---|")
