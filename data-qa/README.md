@@ -8,15 +8,20 @@ Analytics & Sales Forecasting Platform** (Jobdesk C).
 ```
 data/raw/fnb/            Dataset F&B asli (jangan diedit) + SHA256SUMS.txt
 data/raw/ecommerce/      Dataset e-commerce asli (jangan diedit) + SHA256SUMS.txt
+data/samples/pharmacy/   Contoh (subset) dataset farmasi IRPD + LICENSE.md
 docs/
   01_dataset_sources_and_licenses.md
   02_data_dictionary_fnb.md
   02b_data_dictionary_ecommerce.md
+  02c_data_dictionary_pharmacy.md
   03_profiling_report_fnb.md
   03b_profiling_report_ecommerce.md
+  03c_profiling_report_pharmacy.md
   04_mapping_reference.md      (draft, sinkron dengan peran B)
-  05_test_cases.md             (F&B dan e-commerce)
+  05_test_cases.md             (F&B, e-commerce, farmasi)
+reports/reference_pharmacy.txt Angka acuan farmasi dari file lengkap (untuk test case)
 scripts/profile_dataset.py     Profiler generik untuk CSV apa pun
+scripts/pharmacy_reference.py  Hitung angka acuan IRPD dari file lengkap (untuk test case)
 ```
 
 ## Status
@@ -25,12 +30,12 @@ scripts/profile_dataset.py     Profiler generik untuk CSV apa pun
 |--------|--------|
 | Dataset F&B | Selesai (Mendeley, CC BY 4.0) |
 | Dataset e-commerce | Selesai (Kaggle, Indonesia, CC BY-SA 4.0) |
-| Dataset farmasi | Dipilih IRPD (Mendeley, Indonesia, CC BY 4.0); belum diunduh |
-| Sumber dan lisensi | F&B dan e-commerce selesai; farmasi tercatat (IRPD, CC BY 4.0) |
-| Data dictionary | F&B dan e-commerce selesai; farmasi menunggu |
-| Profiling report | F&B dan e-commerce selesai; farmasi menunggu |
-| Mapping reference | Draft F&B dan e-commerce; farmasi menunggu |
-| Test case | F&B dan e-commerce selesai ditulis, belum dijalankan |
+| Dataset farmasi | IRPD (Mendeley, Indonesia, CC BY 4.0); di repo hanya contoh 1/130 baris, data lengkap diunduh dari sumber |
+| Sumber dan lisensi | Selesai untuk ketiga dataset |
+| Data dictionary | Selesai (farmasi: deskripsi kolom masih disimpulkan, cocokkan dengan README IRPD) |
+| Profiling report | Selesai untuk ketiga dataset, dari data lengkap (farmasi: `reports/reference_pharmacy.txt`) |
+| Mapping reference | Draft untuk ketiga sektor |
+| Test case | F&B, e-commerce, dan farmasi selesai ditulis, belum dijalankan |
 | QA report, panduan pengguna | Belum |
 
 ## Menjalankan profiler

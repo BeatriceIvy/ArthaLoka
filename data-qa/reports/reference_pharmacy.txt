@@ -1,0 +1,179 @@
+# SALES: raw_dataset\sales_raw.csv
+baris: 649,656  kolom: 35
+tanggal gagal parse: 0  rentang: 2023-01-02 07:55:43 -> 2025-12-31 21:01:08
+invoice unik: 359,121  duplikat baris penuh: 0
+TotalPrice: total=13,135,906,077 rata2/baris=20,219.8 median=13,000 maks=1,700,000 nol=3 negatif=0
+nilai per invoice: rata2=36,577.9 median=24,000
+Subtotal != Qty*UnitPrice: 12,331; dijelaskan DiscountAmount: 8,131
+TotalPrice != Subtotal: 104
+
+## per bulan (baris, pendapatan)
+         baris  pendapatan
+m                         
+2023-01  19813   369527611
+2023-02  18485   341210070
+2023-03  21287   402989425
+2023-04  25494   481041633
+2023-05  23248   440994550
+2023-06  20629   395477400
+2023-07  20855   397034600
+2023-08  20357   392440300
+2023-09  19783   381707340
+2023-10  18394   361948750
+2023-11  15670   310602950
+2023-12  18167   360303100
+2024-01  16803   331828400
+2024-02  16635   336059200
+2024-03  18409   367343100
+2024-04  20221   410294825
+2024-05  17469   372159073
+2024-06  16414   341407300
+2024-07  16536   335909550
+2024-08  15889   328019100
+2024-09  15681   322389800
+2024-10  16136   331970100
+2024-11  15960   323683350
+2024-12  17352   366419300
+2025-01  16860   350111200
+2025-02  16054   329719700
+2025-03  18228   391752900
+2025-04  19376   410542389
+2025-05  16276   354290603
+2025-06  17022   355279999
+2025-07  17241   365530500
+2025-08  16713   346151700
+2025-09  16738   354382500
+2025-10  15619   336222900
+2025-11  17475   384757879
+2025-12  16367   354402980
+
+## PaymentType
+PaymentType
+TUNAI     639011
+KARTU      10640
+KREDIT         5
+
+## Category
+Category
+Patent      261559
+OTC         159439
+-           109565
+Generik      85855
+Alkes        20460
+Kosmetik      3438
+Jasa          3180
+Susu          2570
+Baby          1807
+Herbal        1783
+
+## DrugClass
+DrugClass
+-                      647756
+Obat Keras               1208
+Obat Bebas                582
+Obat Bebas Terbatas       110
+
+## Unit
+Unit
+Tab       274477
+Pcs       139839
+Strip      64278
+Fls        52379
+Tube       35706
+Sachet     20990
+Btl        18171
+Kapsul     17389
+Kaplet      7850
+Pack        6085
+Box         4629
+Kali        3183
+
+## 10 obat terbanyak (jumlah baris)
+DrugName
+Teamic 500mg            7423
+Dexa 0,5 Harsen         6983
+Triomin E               5933
+Flazen 50               5751
+Zetamol tb 500mg        5435
+Dexteem Plus            5362
+Zelona tb 50mg          5305
+Tolak Angin Cair Dws    5030
+Amoxicillin 500mg HJ    4681
+Voltadex 50mg           4185
+
+## 10 obat pendapatan terbesar
+DrugName
+Flazen 50                    202744626
+Ventolin Inhaler             168062263
+Triomin E                    156112640
+Teamic 500mg                 147875399
+Bufamoxy 500                 130112040
+Tolak Angin Cair Dws         111601476
+Salonpas hijau Super 10x2     87457947
+Cataflam 50mg                 75039264
+Diane Tab                     72271000
+Zentamin                      72175004
+
+## penulisan shift (huruf besar/kecil tidak seragam?)
+0
+SORE    311946
+PAGI    206606
+Sore     78701
+Pagi     52403
+
+## kolom dengan nilai kosong (%)
+BatchAndExpiryDate      0.49
+PrescriptionNumber    100.00
+PatientID              99.97
+DoctorID              100.00
+SalespersonID          99.99
+SalesPromo            100.00
+PromoName             100.00
+TaxInvoiceNumber       99.99
+
+
+# STOCK: raw_dataset\stock_raw.csv
+baris: 804,027  kolom: 15
+tanggal gagal parse: 0  rentang: 2023-01-02 07:55:43 -> 2025-12-31 21:01:08
+saldo tidak cocok (Initial+In-Out != Remaining): 0
+stok akhir negatif: 2,180
+
+## Warehouse
+Warehouse
+Apotek           742242
+Gudang Obat 1     61785
+
+## DrugType
+DrugType
+NON KONSINYASI    798785
+KONSINYASI          5242
+
+## Status
+Status
+Aktif    804027
+
+## Category
+Category
+Patent      316356
+OTC         201658
+-           139498
+Generik     106956
+Alkes        25685
+Kosmetik      4681
+Susu          4121
+Baby          2776
+Herbal        2290
+Minuman          6
+
+## jenis TransactionDescription (10 teratas)
+0
+penjualan dengan no faktur    656102
+pembelian dari supplier        48974
+mutasi                         45670
+proses  stokopname sop         12050
+mutasi antar gudang            10172
+proses  stokopname sopm         8254
+mts                             7394
+m                               5425
+import  stokopname sop          3982
+import data obat                2614

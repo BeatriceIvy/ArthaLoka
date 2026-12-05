@@ -42,22 +42,48 @@
 **Tanpa pasangan di standar (khusus e-commerce):** total_weight_gr, total_returned_qty, Alasan Pembatalan, Opsi Pengiriman, Ongkos Kirim Dibayar oleh Pembeli, Estimasi Potongan Biaya Pengiriman, Perkiraan Ongkos Kirim, num_product_categories, source_file.
 **Field standar yang tidak ada:** product_id, product_name (hanya kategori), customer_id, unit_price, net_sales dan tax_amount terpisah.
 
-## Farmasi (IRPD)
+## Farmasi (IRPD sales_raw.csv) → Canonical Business Schema (kandidat)
 
-Diisi setelah file IRPD diunduh dan diprofiling (nama kolom lengkap ada di README dataset). Format sama dengan tabel di atas.
+Deskripsi kolom masih disimpulkan dari contoh; cocokkan dengan README IRPD.
 
-| Kolom sumber | Field standar (usulan) | Catatan |
-|--------------|------------------------|---------|
-| _isi_ | _isi_ | _isi_ |
+| Kolom sumber | Field standar (usulan) | Catatan transformasi |
+|--------------|------------------------|----------------------|
+| InvoiceNumber | transaction_id | satu invoice bisa punya banyak baris; hitung transaksi dengan invoice unik |
+| DateTime | transaction_datetime | format khusus `%d %b %Y %H:%M:%S` (bulan Inggris) |
+| DrugCode | product_id | langsung |
+| DrugName | product_name | langsung |
+| Category | product_category | `-` dianggap kosong; ada kategori `Jasa` (layanan) |
+| Quantity | quantity | teks `1.0`, ubah ke angka |
+| UnitPrice | unit_price | langsung |
+| DiscountAmount | discount_amount | langsung |
+| TotalPrice | total_amount | **level baris**; jumlahkan per invoice untuk total transaksi |
+| PaymentType | payment_method | TUNAI, KARTU, KREDIT (KREDIT hanya 5 baris) |
+
+**Tanpa pasangan di standar (khusus farmasi):** Shift, CashierID, Manufacturer, DrugClass, BatchAndExpiryDate, PrescriptionNumber, PatientID, DoctorID, Unit, ServiceFee, PackagingFee, DiscountPct, PrintCount.
+**Tidak boleh dipetakan apa adanya:** TaxAmount (berisi persen `0%`, bukan nominal).
+**Field standar yang tidak ada:** net_sales dan tax_amount (nominal), customer_id (PatientID nyaris kosong).
+
+## Farmasi (IRPD stock_raw.csv): kandidat
+
+| Kolom sumber | Field standar (usulan) | Catatan transformasi |
+|--------------|------------------------|----------------------|
+| DateTime | transaction_datetime | format sama dengan penjualan |
+| DrugCode, DrugName | product_id, product_name | langsung |
+| DocumentNumber | document_id | PJ = penjualan, MTS = mutasi, PIN = pembelian, IMP = impor |
+| InitialStock, StockIn, StockOut, RemainingStock | stock_before, stock_in, stock_out, stock_after | teks `9.690 Tab`: buang satuan, titik = ribuan, koma = desimal |
+| Warehouse | warehouse | khusus farmasi |
+| TransactionDescription | stock_movement_type | teks bebas, perlu normalisasi |
+
+File stok tidak punya pasangan di bagian transaksi penjualan standar; ini data persediaan, bukan penjualan.
 
 ## Perbedaan struktur antar sektor
 
 | Aspek | F&B | E-commerce | Farmasi |
 |-------|-----|------------|---------|
-| Grain baris | 1 struk | 1 order (versi clean), 1 item (versi raw) | _isi_ (transaksi dan stok terpisah) |
-| Item per baris | multi-nilai dalam 1 sel (nama produk) | multi-nilai dalam 1 sel (kategori) | _isi_ |
-| Identitas produk | nama + tabel produk terpisah | hanya kategori | _isi_ |
-| Kolom pelanggan | tidak ada | tidak ada (hanya kota/provinsi) | PatientID/DoctorID dihapus di versi processed |
-| Delimiter file | `,` (transaksi), `;` (produk) | `;` + UTF-8 BOM | _isi_ |
-| Format tanggal | tanggal dan jam di 2 kolom | 1 kolom datetime, ada yang kosong | _isi_ |
-| Kolom khusus sektor | loyalty, varian | retur, ongkir, kurir, alasan batal | _isi_ |
+| Grain baris | 1 struk | 1 order (versi clean), 1 item (versi raw) | 1 item dalam invoice (penjualan); 1 pergerakan stok (stok); dua file terpisah |
+| Item per baris | multi-nilai dalam 1 sel (nama produk) | multi-nilai dalam 1 sel (kategori) | 1 item per baris |
+| Identitas produk | nama + tabel produk terpisah | hanya kategori | DrugCode + DrugName di tiap baris |
+| Kolom pelanggan | tidak ada | tidak ada (hanya kota/provinsi) | PatientID/DoctorID nyaris kosong |
+| Delimiter file | `,` (transaksi), `;` (produk) | `;` + UTF-8 BOM | `,` + UTF-8 BOM |
+| Format tanggal | tanggal dan jam di 2 kolom | 1 kolom datetime, ada yang kosong | 1 kolom `02 Jan 2023 10:04:29` |
+| Kolom khusus sektor | loyalty, varian | retur, ongkir, kurir, alasan batal | shift, batch/kedaluwarsa, resep, satuan, golongan obat, gudang, konsinyasi |

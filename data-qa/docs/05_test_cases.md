@@ -59,3 +59,35 @@ Angka acuan dari `data/raw/ecommerce/all_months_clean.csv`. Status: `-` belum di
 | TC-EC-15 | Insight | Baca insight otomatis | Setiap klaim punya angka pendukung yang cocok dengan perhitungan pembanding | | - |
 
 Test case farmasi (IRPD) dibuat setelah file diunduh dan diprofiling.
+
+---
+
+# Test Cases — Farmasi (IRPD raw)
+
+Angka acuan dari file lengkap (`reports/reference_pharmacy.txt`, dihitung dengan `scripts/pharmacy_reference.py`). Status: `-` belum diuji.
+
+| ID | Fitur | Langkah | Hasil yang diharapkan | Hasil aktual | Status |
+|----|-------|---------|----------------------|--------------|--------|
+| TC-PH-01 | Upload | Upload `sales_raw.csv` | Terbaca 649.656 baris, 35 kolom; tanpa error memori atau timeout | | - |
+| TC-PH-02 | Upload | Upload `stock_raw.csv` | Terbaca 804.027 baris, 15 kolom; kolom keterangan berisi pindah baris tidak memecah baris | | - |
+| TC-PH-03 | Upload | Upload `data/samples/pharmacy/sales_raw_sample.csv` | 4.997 baris, 35 kolom | | - |
+| TC-PH-04 | Preview | Lihat preview penjualan | Kolom dan contoh nilai sesuai `02c_data_dictionary_pharmacy.md`; BOM tidak merusak nama `RowNumber` | | - |
+| TC-PH-05 | Parsing tanggal | Periksa kolom `DateTime` | `02 Jan 2023 10:04:29` terbaca sebagai tanggal; rentang 2023-01-02 07:55:43 s/d 2025-12-31 21:01:08; 0 gagal | | - |
+| TC-PH-06 | Column mapping | Petakan kolom | `InvoiceNumber`, `DateTime`, `DrugName`, `Quantity`, `UnitPrice`, `TotalPrice` terdeteksi; `TaxAmount` tidak dipetakan sebagai nominal pajak | | - |
+| TC-PH-07 | Validasi | Jalankan validasi | Kolom 100% kosong (`PrescriptionNumber`, `DoctorID`, `SalesPromo`, `PromoName`) ditandai; `-` pada Category/DrugClass/Manufacturer diperlakukan sebagai kosong | | - |
+| TC-PH-08 | Capability detection | Upload penjualan | Terdeteksi: tanggal, produk, kuantitas, harga, pembayaran; **tidak** menyimpulkan ada data resep/pasien/promo | | - |
+| TC-PH-09 | Business Overview | Jumlah transaksi | **359.121** (invoice unik), bukan 649.656 (baris) | | - |
+| TC-PH-10 | Business Overview | Total pendapatan | **Rp 13.135.906.077** (jumlah `TotalPrice`) | | - |
+| TC-PH-11 | Business Overview | Rata-rata nilai per transaksi | Per invoice Rp 36.578 (median Rp 24.000). Rata-rata per baris Rp 20.220 hanya bila aplikasi menyebutnya "per item" | | - |
+| TC-PH-12 | Agregasi | Pendapatan per tahun | 2023 Rp 4.635.277.729; 2024 Rp 4.167.483.098; 2025 Rp 4.333.145.250 | | - |
+| TC-PH-13 | Agregasi | Penjualan per bulan | 36 bulan lengkap. Contoh: 2023-04 25.494 baris / Rp 481.041.633 (tertinggi); 2025-10 15.619 baris (terendah); 2023-11 Rp 310.602.950 (pendapatan terendah). Cocok dengan tabel di `reports/reference_pharmacy.txt` | | - |
+| TC-PH-14 | Agregasi | Per metode bayar | TUNAI 639.011; KARTU 10.640; KREDIT 5 | | - |
+| TC-PH-15 | Product Performance | Obat terlaris (jumlah baris) | Teamic 500mg 7.423; Dexa 0,5 Harsen 6.983; Triomin E 5.933; Flazen 50 5.751; Zetamol tb 500mg 5.435 | | - |
+| TC-PH-16 | Product Performance | Obat pendapatan terbesar | Flazen 50 Rp 202.744.626; Ventolin Inhaler Rp 168.062.263; Triomin E Rp 156.112.640. Aplikasi harus menyebut ukuran yang dipakai | | - |
+| TC-PH-17 | Product Performance | Kategori `-` dan `Jasa` | `-` (109.565 baris) tidak tampil sebagai kategori nyata; `Jasa` (3.180 baris) dapat dipisah dari obat | | - |
+| TC-PH-18 | Agregasi | Per shift | PAGI+Pagi = 259.009 dan SORE+Sore = 390.647 (digabung, bukan 4 kelompok) | | - |
+| TC-PH-19 | Validasi stok | Upload stok | Aturan InitialStock + StockIn - StockOut = RemainingStock lolos di semua 804.027 baris; 2.180 baris stok negatif ditandai, tidak dibuang | | - |
+| TC-PH-20 | Parsing angka | Periksa stok | `9.690 Tab` terbaca 9690; satuan terpisah | | - |
+| TC-PH-21 | Validasi harga | Hitung ulang Qty x UnitPrice - DiscountAmount | 12.331 baris Subtotal != Qty x UnitPrice; 8.131 dijelaskan diskon; 4.200 sisanya dilaporkan sebagai selisih, bukan dikoreksi diam-diam | | - |
+| TC-PH-22 | Forecasting | Jalankan forecast penjualan | Histori 36 bulan diterima; volume 2023 lebih tinggi daripada 2024-2025 (tren turun) dan puncak April terlihat; hasil dibandingkan dengan perhitungan di luar aplikasi | | - |
+| TC-PH-23 | Insight | Baca insight otomatis | Setiap klaim punya angka pendukung yang cocok dengan angka di atas | | - |
