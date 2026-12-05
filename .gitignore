@@ -1,0 +1,10 @@
+# Environment & Rahasia
+.env
+.env.*
+venv/
+.venv/
+env/
+
+# File cache bawaan Python
+__pycache__/
+*.py[cod]
