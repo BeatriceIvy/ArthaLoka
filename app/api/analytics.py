@@ -4,6 +4,9 @@ from app.services.ai_advisor import ask_business_advisor, generate_ai_executive_
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
+from fastapi.responses import StreamingResponse
+from app.services.export import build_excel_report
+
 from app.core.database import get_db
 from app.models.dataset import Dataset
 from app.services.analytics import (
@@ -78,9 +81,13 @@ class AskAdvisorRequest(BaseModel):
 
 
 @router.get("/{dataset_id}/ai-summary")
-def analytics_ai_summary(dataset_id: str, db: Session = Depends(get_db)):
+def analytics_ai_summary(
+    dataset_id: str,
+    force_refresh: bool = Query(False, description="Set true untuk generate ulang dari Gemini"),
+    db: Session = Depends(get_db),
+):
     dataset = _get_ready_dataset(db, dataset_id)
-    return generate_ai_executive_summary(db, dataset)
+    return generate_ai_executive_summary(db, dataset, force_refresh=force_refresh)
 
 
 @router.post("/{dataset_id}/ask")
@@ -96,3 +103,14 @@ def analytics_ask_advisor(
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         raise HTTPException(status_code=502, detail=f"Gagal menghubungi Gemini API: {str(e)}")
+    
+@router.get("/{dataset_id}/export-excel")
+def analytics_export_excel(dataset_id: str, db: Session = Depends(get_db)):
+    dataset = _get_ready_dataset(db, dataset_id)
+    excel_file = build_excel_report(db, dataset)
+    filename = f"ArthaLoka_Report_{dataset.id[:8]}.xlsx"
+    return StreamingResponse(
+        excel_file,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )

@@ -22,6 +22,7 @@ class Dataset(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
 
     transactions = relationship("CanonicalTransaction", back_populates="dataset", cascade="all, delete-orphan")
+    ai_summary_cache = Column(JSON, nullable=True)
 
 
 class CanonicalTransaction(Base):

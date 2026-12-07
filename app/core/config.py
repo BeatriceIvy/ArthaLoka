@@ -6,7 +6,7 @@ class Settings(BaseSettings):
     STORAGE_DIR: str = "storage"
     
     GEMINI_API_KEY: Optional[str] = None
-    GEMINI_MODEL: str = "gemini-2.5-flash"
+    GEMINI_MODEL: str = "gemini-3.5-flash-lite"
 
     class Config:
         env_file = ".env"

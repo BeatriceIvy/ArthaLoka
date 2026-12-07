@@ -1,3 +1,14 @@
+import os
+import shutil
+import uuid
+from typing import Optional
+
+from fastapi import APIRouter, Body, Depends, File, Form, HTTPException, UploadFile
+from sqlalchemy.orm import Session
+
+from app.core.config import settings
+from app.core.database import get_db
+from app.models.dataset import Dataset
 from app.schemas.dataset import (
     ColumnMappingPayload,
     DatasetPreviewResponse,
@@ -5,24 +16,13 @@ from app.schemas.dataset import (
     ProcessDatasetResponse,
     SuggestMappingResponse,
 )
-from app.services.validation import process_and_validate_dataset, suggest_column_mapping
-
-import os
-import shutil
-import uuid
-from typing import Optional
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
-from sqlalchemy.orm import Session
-
-from app.core.config import settings
-from app.core.database import get_db
-from app.models.dataset import Dataset
-from app.schemas.dataset import DatasetPreviewResponse, DatasetUploadResponse
 from app.services.ingestion import get_file_preview, read_dataset_file
+from app.services.validation import process_and_validate_dataset, suggest_column_mapping
 
 router = APIRouter(prefix="/api/datasets", tags=["Datasets & Ingestion"])
 
 ALLOWED_EXTENSIONS = {".csv", ".xlsx", ".xls"}
+
 
 def _save_upload_file(upload_file: UploadFile, prefix: str) -> str:
     ext = os.path.splitext(upload_file.filename)[1].lower()
@@ -37,9 +37,10 @@ def _save_upload_file(upload_file: UploadFile, prefix: str) -> str:
         shutil.copyfileobj(upload_file.file, buffer)
     return file_path
 
+
 @router.post("/upload", response_model=DatasetUploadResponse)
 def upload_dataset(
-    name: str = Form(..., description="Nama dataset / bisnis, misal: Coffee Shop 2025"),
+    name: str = Form(..., description="Nama dataset / bisnis, misal: Retail Elektronik 2026"),
     transaction_file: UploadFile = File(..., description="File transaksi utama (CSV/XLSX)"),
     product_file: Optional[UploadFile] = File(None, description="File master produk opsional (CSV/XLSX)"),
     db: Session = Depends(get_db),
@@ -79,6 +80,7 @@ def upload_dataset(
         created_at=dataset.created_at,
     )
 
+
 @router.get("/{dataset_id}/preview", response_model=DatasetPreviewResponse)
 def preview_dataset(
     dataset_id: str,
@@ -104,7 +106,8 @@ def preview_dataset(
         transactions_preview=tx_preview,
         products_preview=prod_preview,
     )
-    
+
+
 @router.get("/{dataset_id}/suggest-mapping", response_model=SuggestMappingResponse)
 def get_suggested_mapping(
     dataset_id: str,
@@ -135,15 +138,47 @@ def get_suggested_mapping(
 @router.post("/{dataset_id}/process", response_model=ProcessDatasetResponse)
 def process_dataset(
     dataset_id: str,
-    payload: ColumnMappingPayload,
+    payload: Optional[ColumnMappingPayload] = Body(default=None),
     db: Session = Depends(get_db),
 ):
     dataset = db.query(Dataset).filter(Dataset.id == dataset_id).first()
     if not dataset:
         raise HTTPException(status_code=404, detail="Dataset tidak ditemukan.")
 
+    # 1. Auto-detect mapping dari header file
+    df_tx, _ = read_dataset_file(dataset.file_path)
+    tx_cols = list(df_tx.columns)
+
+    prod_cols = []
+    if dataset.product_file_path:
+        df_prod, _ = read_dataset_file(dataset.product_file_path)
+        prod_cols = list(df_prod.columns)
+
+    merged = dict(suggest_column_mapping(tx_cols, prod_cols) or {})
+
+    # 2. Override dengan input manual (abaikan None, kosong, dan "string" dari Swagger)
+    if payload:
+        for key, val in payload.model_dump(exclude_none=True).items():
+            cleaned = val.strip() if isinstance(val, str) else val
+            if cleaned and str(cleaned).lower() != "string":
+                merged[key] = cleaned
+
+    # 3. Pastikan kolom minimum terdeteksi
+    if not merged.get("transaction_date"):
+        raise HTTPException(
+            status_code=400,
+            detail="Kolom tanggal tidak terdeteksi otomatis. Isi 'transaction_date' secara manual.",
+        )
+    if not merged.get("total_amount"):
+        raise HTTPException(
+            status_code=400,
+            detail="Kolom total nilai transaksi tidak terdeteksi otomatis. Isi 'total_amount' secara manual.",
+        )
+
+    final_payload = ColumnMappingPayload(**merged)
+
     try:
-        validation_report, capabilities = process_and_validate_dataset(db, dataset, payload)
+        validation_report, capabilities = process_and_validate_dataset(db, dataset, final_payload)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
@@ -156,3 +191,18 @@ def process_dataset(
         validation_report=validation_report,
         capabilities=capabilities,
     )
+
+
+@router.get("")
+def list_datasets(db: Session = Depends(get_db)):
+    rows = db.query(Dataset).order_by(Dataset.created_at.desc()).all()
+    return [
+        {
+            "id": d.id,
+            "name": d.name,
+            "status": d.status,
+            "row_count": d.row_count,
+            "created_at": d.created_at,
+        }
+        for d in rows
+    ]

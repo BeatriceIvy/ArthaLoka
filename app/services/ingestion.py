@@ -2,6 +2,42 @@ import csv
 import os
 import pandas as pd
 
+COLUMN_ALIASES = {
+    "date": [
+        "transaction_date", "date", "datetime", "timestamp", "order_date",
+        "waktu_transaksi", "tanggal", "tgl", "tgl_transaksi", "waktu", "created_at",
+    ],
+    "transaction_id": [
+        "transaction_id", "trx_id", "order_id", "invoice", "receipt_no",
+        "kode_pesanan", "no_struk", "nomor_nota", "id_transaksi",
+    ],
+    "product_name": [
+        "product_name", "product", "item", "item_name", "menu", "sku_name",
+        "nama_produk", "produk", "barang", "nama_barang", "layanan_atau_produk", "layanan",
+    ],
+    "category": [
+        "category", "product_category", "kategori", "kategori_barang", "kategori_produk", "jenis",
+    ],
+    "quantity": [
+        "quantity", "qty", "units", "jumlah", "kuantitas", "pcs",
+    ],
+    "unit_price": [
+        "unit_price", "price", "harga", "harga_satuan", "harga_unit",
+    ],
+    "total_amount": [
+        "total_amount", "total", "amount", "revenue", "subtotal", "grand_total",
+        "total_bayar", "total_transaksi", "total_harga", "omzet", "nilai_transaksi",
+    ],
+    "outlet": [
+        "outlet", "store", "branch", "store_location", "channel",
+        "cabang", "toko", "lokasi", "channel_penjualan", "marketplace",
+    ],
+    "payment_method": [
+        "payment_method", "payment", "payment_type",
+        "metode_pembayaran", "pembayaran", "cara_bayar",
+    ],
+}
+
 def detect_delimiter(file_path: str) -> str:
     """Deteksi delimiter otomatis (koma, titik koma, tab, atau pipe)."""
     with open(file_path, "r", encoding="utf-8", errors="replace") as f:

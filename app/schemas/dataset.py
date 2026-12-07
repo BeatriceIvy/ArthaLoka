@@ -1,9 +1,9 @@
 from datetime import datetime
-from typing import Any, List, Optional
-from uuid import UUID
 from typing import Any, Dict, List, Optional
-from pydantic import BaseModel, Field
-from pydantic import BaseModel
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, Field
+
 
 class DatasetUploadResponse(BaseModel):
     dataset_id: UUID
@@ -14,17 +14,19 @@ class DatasetUploadResponse(BaseModel):
     has_product_file: bool
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
+
 
 class ColumnInfo(BaseModel):
     name: str
     inferred_type: str
 
+
 class FilePreview(BaseModel):
     detected_delimiter: Optional[str] = None
     columns: List[ColumnInfo]
     sample_rows: List[dict[str, Any]]
+
 
 class DatasetPreviewResponse(BaseModel):
     dataset_id: UUID
@@ -34,13 +36,12 @@ class DatasetPreviewResponse(BaseModel):
     transactions_preview: FilePreview
     products_preview: Optional[FilePreview] = None
 
-# --- TAMBAHKAN DI BAWAH SCHEMA YANG SUDAH ADA ---
 
 class ColumnMappingPayload(BaseModel):
-    # Wajib ada (Minimum Canonical Schema)
-    transaction_date: str = Field(..., description="Nama kolom tanggal transaksi")
+    # Semua field dibuat Optional agar bisa auto-mapping saat body dikirim {}
+    transaction_date: Optional[str] = Field(None, description="Nama kolom tanggal transaksi (otomatis jika kosong)")
     transaction_time: Optional[str] = Field(None, description="Kolom jam transaksi opsional untuk digabung dengan tanggal")
-    total_amount: str = Field(..., description="Nama kolom total nilai transaksi / revenue")
+    total_amount: Optional[str] = Field(None, description="Nama kolom total nilai transaksi / revenue (otomatis jika kosong)")
 
     # Opsional (Memperkaya kapabilitas analitik)
     transaction_id: Optional[str] = None
@@ -54,6 +55,13 @@ class ColumnMappingPayload(BaseModel):
     # Opsional: Join dengan file produk jika di-upload
     tx_join_key: Optional[str] = Field(None, description="Kolom kunci join di file transaksi, misal: product_id")
     product_join_key: Optional[str] = Field(None, description="Kolom kunci join di file produk, misal: product_id")
+
+    # Supaya di Swagger langsung tampil {} dan tidak terisi "string" semua
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {}
+        }
+    )
 
 
 class SuggestMappingResponse(BaseModel):
