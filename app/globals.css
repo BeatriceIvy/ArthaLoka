@@ -1,26 +1,94 @@
 @import "tailwindcss";
 
+/*
+ * ArthaLoka design tokens. Every colour used by components or charts is
+ * defined here once; components reference token utilities (bg-nila-700,
+ * text-zamrud-600, ...) or the CSS variables, never raw hex codes.
+ */
+@theme {
+  /* Biru Nila (primary) */
+  --color-nila-50: #eef3f9;
+  --color-nila-100: #d9e3f0;
+  --color-nila-200: #b3c6e0;
+  --color-nila-300: #8aa5cb;
+  --color-nila-400: #5c7fae;
+  --color-nila-500: #3a5e8f;
+  --color-nila-600: #284a7a;
+  --color-nila-700: #1b365d;
+  --color-nila-800: #142848;
+  --color-nila-900: #0d1b31;
+
+  /* Hijau Zamrud (accent) */
+  --color-zamrud-50: #ecf7f2;
+  --color-zamrud-100: #d0ede1;
+  --color-zamrud-200: #a3d9c3;
+  --color-zamrud-300: #6fbfa0;
+  --color-zamrud-400: #3e9f7c;
+  --color-zamrud-500: #2a8466;
+  --color-zamrud-600: #1e6b52;
+  --color-zamrud-700: #185641;
+  --color-zamrud-800: #134433;
+  --color-zamrud-900: #0d2f24;
+
+  /* Status colours */
+  --color-warn-50: #fff8e6;
+  --color-warn-100: #feefc3;
+  --color-warn-600: #b45309;
+  --color-warn-800: #7c3a0a;
+  --color-danger-50: #fdf0f0;
+  --color-danger-100: #fbdcdc;
+  --color-danger-600: #c0392b;
+  --color-danger-800: #8a2218;
+
+  /* Chart-only extras (limited, consistent palette) */
+  --color-chart-3: #c9892f;
+  --color-chart-4: #7a5aa6;
+  --color-chart-5: #8a97a8;
+  --color-chart-grid: #e2e8f0;
+  --color-chart-axis: #64748b;
+
+  --font-sans: var(--font-geist-sans), var(--font-arabic), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 1px 3px rgb(15 23 42 / 0.06);
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background: var(--color-slate-50);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-slate-50);
+  color: var(--color-slate-900);
+  font-family: var(--font-sans);
+}
+
+/* Arabic-capable font first when the UI language is Arabic. */
+html[lang="ar"] body {
+  font-family: var(--font-arabic), var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Numbers, amounts, dates and codes stay LTR inside RTL text. */
+.ltr-isolate {
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-zamrud-600);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
