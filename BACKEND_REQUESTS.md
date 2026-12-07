@@ -9,3 +9,6 @@
 7. `/forecast` returns only the last 30 days of history. Please state this in the contract.
 8. Please confirm the error contract `{detail: string}`: 400 for validation/capability errors, 404 for an unknown dataset.
 9. Backend texts are Indonesian only. Optional: add stable `code`s plus params so the frontend can translate them.
+10. `GET /suggest-mapping` merges the columns of both files and prefers exact matches from the product file (e.g. it suggests the product file's `product_name` instead of the transaction file's `nama_produk`). Please prefer transaction-file columns, or return which file each suggestion comes from.
+11. The product master is only recognised if its columns are named `productname`/`product_name`/`name`, `category` and `price` (see `_build_product_lookup`). Please use the user's mapped columns and the join keys instead, so product files with other headers (for example `harga`) work.
+12. Forecast evaluation uses a 14-day holdout, and the prediction interval is ±1.28 standard deviations of training residuals. Please describe both in the contract so the UI wording stays accurate.

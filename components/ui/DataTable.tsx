@@ -85,7 +85,7 @@ export function DataTable<Row>({
                   <td
                     key={col.key}
                     className={cn(
-                      "border-b border-slate-100 px-3 align-top text-slate-800",
+                      "border-b border-slate-100 px-3 align-top text-slate-800 [&_.ltr-isolate]:whitespace-nowrap",
                       dense ? "py-1.5" : "py-2",
                       ALIGN[col.align ?? "start"],
                       col.truncate && "max-w-[16rem] truncate",

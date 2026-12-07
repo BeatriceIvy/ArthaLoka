@@ -237,6 +237,11 @@ function MappingForm({ datasetId, suggestion, previous }: MappingFormProps) {
                 {t("mapping.suggested")}
               </Badge>
             )}
+            {values[field] && productColumns.includes(values[field]) && field !== "product_join_key" && (
+              <Badge tone="warning" icon="file">
+                {t("mapping.fromProductFile")}
+              </Badge>
+            )}
             {!suggested[field] && !values[field] && <span className="text-slate-500">{t("mapping.noSuggestion")}</span>}
           </div>
           {error && (

@@ -75,7 +75,10 @@ export function formatPercent(value: Maybe, locale: Locale, opts: { decimals?: n
 /** Parses API dates (`2025-03-12`, ISO datetimes). Date-only values are treated as UTC days. */
 export function parseApiDate(value: string | null | undefined): Date | null {
   if (!value) return null;
-  const date = /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T00:00:00Z`) : new Date(value);
+  // The backend sends naive timestamps (no zone); treat them as UTC so the calendar day never shifts.
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(value)
+    ? new Date(`${value}T00:00:00Z`)
+    : new Date(/(Z|[+-]\d{2}:?\d{2})$/.test(value) ? value : `${value}Z`);
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
@@ -100,6 +103,12 @@ export function formatMonthYear(value: string | Date | null | undefined, locale:
   return dateFormat(locale, { month: "short", year: "numeric" }).format(date);
 }
 
+/** Weekday name for a Monday-based index (0 = Monday … 6 = Sunday), in the active language. */
+export function formatWeekday(dayIndex: number, locale: Locale, style: "long" | "short" = "long"): string {
+  // 1 Jan 2024 was a Monday.
+  return dateFormat(locale, { weekday: style }).format(new Date(Date.UTC(2024, 0, 1 + dayIndex)));
+}
+
 /** Byte size, e.g. `12,4 MB`. */
 export function formatBytes(bytes: number, locale: Locale): string {
   const units = ["B", "KB", "MB", "GB"];
@@ -122,6 +131,7 @@ export interface Formatter {
   dayMonth: (value: string | Date | null | undefined) => string;
   monthYear: (value: string | Date | null | undefined) => string;
   bytes: (bytes: number) => string;
+  weekday: (dayIndex: number, style?: "long" | "short") => string;
 }
 
 /** All formatters bound to one locale (exposed through `useT().fmt`). */
@@ -136,5 +146,6 @@ export function createFormatter(locale: Locale): Formatter {
     dayMonth: (v) => formatDayMonth(v, locale),
     monthYear: (v) => formatMonthYear(v, locale),
     bytes: (b) => formatBytes(b, locale),
+    weekday: (i, style) => formatWeekday(i, locale, style),
   };
 }

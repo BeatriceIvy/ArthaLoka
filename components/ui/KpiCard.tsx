@@ -20,10 +20,12 @@ interface KpiCardProps {
   /** Explains why the value is missing (rule: never show unavailable as 0). */
   unavailableReason?: string;
   loading?: boolean;
+  /** Let long text values wrap (e.g. algorithm names) instead of truncating. */
+  wrap?: boolean;
   className?: string;
 }
 
-export function KpiCard({ label, value, icon, hint, delta, unavailableReason, loading, className }: KpiCardProps) {
+export function KpiCard({ label, value, icon, hint, delta, unavailableReason, loading, wrap, className }: KpiCardProps) {
   const { t } = useT();
   const unavailable = value === null;
 
@@ -45,7 +47,7 @@ export function KpiCard({ label, value, icon, hint, delta, unavailableReason, lo
       ) : (
         <>
           <p
-            className={cn("mt-2 truncate text-2xl font-semibold tracking-tight", unavailable ? "text-slate-400" : "text-slate-900")}
+            className={cn("mt-2 font-semibold tracking-tight", wrap ? "text-lg leading-snug break-words" : "truncate text-2xl", unavailable ? "text-slate-400" : "text-slate-900")}
             title={unavailable ? unavailableReason : value}
           >
             {unavailable ? (

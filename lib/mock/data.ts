@@ -478,7 +478,7 @@ export function buildForecast(record: MockDatasetRecord, horizon: number): Forec
     dataset_id: record.id,
     horizon_days: horizon,
     model_info: {
-      algorithm: "RandomForestRegressor (lag & calendar features)",
+      algorithm: "Ridge Regression (Trend + Day-of-Week + Seasonality)",
       training_days: series.length,
       validation_mae: round2(base * 0.081),
       validation_mape_pct: 8.74,
