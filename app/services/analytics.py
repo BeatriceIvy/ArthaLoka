@@ -7,6 +7,9 @@ from sklearn.metrics import mean_absolute_error
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from datetime import date
+from typing import Any, Dict, Optional
+
 from app.models.dataset import CanonicalTransaction, Dataset
 from app.services.ingestion import read_dataset_file
 
@@ -284,7 +287,12 @@ def _make_time_features(dates: pd.DatetimeIndex, start_date: pd.Timestamp) -> pd
     return feats
 
 
-def get_sales_forecast(db: Session, dataset: Dataset, horizon_days: int = 30) -> Dict[str, Any]:
+def get_sales_forecast(
+    db: Session,
+    dataset: Dataset,
+    horizon_days: int = 30,
+    target_date: Optional[date] = None,
+) -> Dict[str, Any]:
     df = _load_canonical_df(db, dataset.id)
 
     daily = (
@@ -296,6 +304,19 @@ def get_sales_forecast(db: Session, dataset: Dataset, horizon_days: int = 30) ->
 
     if len(daily) < 14:
         raise ValueError("Minimal dibutuhkan 14 hari data historis untuk menjalankan forecasting.")
+
+    last_historical_date = daily.index.max().date()
+
+    # Hitung horizon otomatis jika user memilih tanggal spesifik dari kalender
+    if target_date is not None:
+        if target_date <= last_historical_date:
+            raise ValueError(
+                f"Tanggal prediksi harus setelah data terakhir ({last_historical_date.strftime('%Y-%m-%d')})."
+            )
+        horizon_days = (target_date - last_historical_date).days
+
+    if horizon_days < 1 or horizon_days > 730:
+        raise ValueError("Durasi prediksi harus antara 1 hari hingga 730 hari (2 tahun).")
 
     start_date = daily.index.min()
     X = _make_time_features(daily.index, start_date)
@@ -326,25 +347,53 @@ def get_sales_forecast(db: Session, dataset: Dataset, horizon_days: int = 30) ->
     X_future = _make_time_features(future_dates, start_date)
     future_pred = np.clip(model_full.predict(X_future), 0, None)
 
+    forecast_df = pd.DataFrame(
+        {
+            "predicted_revenue": future_pred,
+            "lower_bound": np.clip(future_pred - 1.28 * std_err, 0.0, None),
+            "upper_bound": future_pred + 1.28 * std_err,
+        },
+        index=future_dates,
+    )
+
+    # Auto-agregasi titik grafik jika horizon panjang (1 tahun) agar chart tetap mulus
+    if horizon_days <= 60:
+        granularity = "daily"
+        hist_days = min(30, len(daily))
+        agg_forecast = forecast_df
+        agg_history = daily.iloc[-hist_days:]
+    elif horizon_days <= 180:
+        granularity = "weekly"
+        hist_days = min(90, len(daily))
+        agg_forecast = forecast_df.resample("W-MON").sum()
+        agg_history = daily.iloc[-hist_days:].resample("W-MON").sum()
+    else:
+        granularity = "monthly"
+        hist_days = min(365, len(daily))
+        agg_forecast = forecast_df.resample("MS").sum()
+        agg_history = daily.iloc[-hist_days:].resample("MS").sum()
+
     forecast_points = [
         {
             "date": dt.strftime("%Y-%m-%d"),
-            "predicted_revenue": round(float(pred), 2),
-            "lower_bound": round(max(0.0, float(pred - 1.28 * std_err)), 2),
-            "upper_bound": round(float(pred + 1.28 * std_err), 2),
+            "predicted_revenue": round(float(row["predicted_revenue"]), 2),
+            "lower_bound": round(float(row["lower_bound"]), 2),
+            "upper_bound": round(float(row["upper_bound"]), 2),
         }
-        for dt, pred in zip(future_dates, future_pred)
+        for dt, row in agg_forecast.iterrows()
     ]
 
-    # Kirim juga 30 hari historis terakhir agar mudah di-plot nyambung di frontend
     recent_history = [
         {"date": dt.strftime("%Y-%m-%d"), "actual_revenue": round(float(val), 2)}
-        for dt, val in daily.iloc[-30:].items()
+        for dt, val in agg_history.items()
     ]
 
     return {
         "dataset_id": dataset.id,
         "horizon_days": horizon_days,
+        "granularity": granularity,
+        "last_historical_date": last_historical_date.strftime("%Y-%m-%d"),
+        "target_end_date": future_dates[-1].strftime("%Y-%m-%d"),
         "model_info": {
             "algorithm": "Ridge Regression (Trend + Day-of-Week + Seasonality)",
             "training_days": int(len(daily)),

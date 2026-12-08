@@ -56,22 +56,36 @@ def _detect_daily_anomalies(daily: pd.Series, z_threshold: float = 2.0) -> Dict[
     }
 
 
-def _find_bundling_pairs(product_series: pd.Series, top_n: int = 10) -> List[Dict[str, Any]]:
-    """Cari pasangan menu yang paling sering dibeli bersamaan dalam 1 struk."""
+def _find_bundling_pairs(df: pd.DataFrame, top_n: int = 10) -> List[Dict[str, Any]]:
+    """Cari pasangan menu/produk yang paling sering dibeli bersamaan dalam 1 transaksi."""
     pair_counter: Counter = Counter()
     multi_item_receipts = 0
 
-    for raw_items in product_series.dropna().astype(str):
-        if "," not in raw_items:
-            continue
-        # Ambil item unik per struk agar item sama tidak dipasangkan dengan dirinya sendiri
-        items = sorted({item.strip() for item in raw_items.split(",") if item.strip()})
-        if len(items) < 2:
-            continue
-        multi_item_receipts += 1
-        # Batasi maksimal 10 item per struk agar tidak lambat jika ada pesanan borongan
-        for pair in combinations(items[:10], 2):
-            pair_counter[pair] += 1
+    comma_rows = df["product_name"].dropna().astype(str)
+    if comma_rows.str.contains(",").any():
+        for raw_items in comma_rows:
+            if "," not in raw_items:
+                continue
+            items = sorted({item.strip() for item in raw_items.split(",") if item.strip()})
+            if len(items) < 2:
+                continue
+            multi_item_receipts += 1
+            for pair in combinations(items[:10], 2):
+                pair_counter[pair] += 1
+    else:
+        group_col = (
+            "transaction_id"
+            if "transaction_id" in df.columns and df["transaction_id"].notna().any()
+            else "transaction_date"
+        )
+        valid = df.dropna(subset=[group_col, "product_name"])
+        for _, grp in valid.groupby(group_col):
+            items = sorted({str(x).strip() for x in grp["product_name"] if str(x).strip()})
+            if len(items) < 2:
+                continue
+            multi_item_receipts += 1
+            for pair in combinations(items[:10], 2):
+                pair_counter[pair] += 1
 
     if not pair_counter or multi_item_receipts == 0:
         return []
@@ -107,7 +121,7 @@ def generate_business_insights(db: Session, dataset: Dataset) -> Dict[str, Any]:
                     "priority": "info",
                     "title": f"Momentum Penjualan Naik +{growth_pct}%",
                     "finding": f"Omzet 30 hari terakhir ({_fmt_idr(last_30)}) tumbuh dibanding 30 hari sebelumnya ({_fmt_idr(prev_30)}).",
-                    "action": "Pertahankan stok bahan baku menu terlaris dan kunci pelanggan baru dengan program loyalty/repeat order.",
+                    "action": "Pertahankan stok produk terlaris dan kunci pelanggan baru dengan program loyalty/repeat order.",
                 })
             elif growth_pct <= -5:
                 recommendations.append({
@@ -141,7 +155,6 @@ def generate_business_insights(db: Session, dataset: Dataset) -> Dict[str, Any]:
 
     # 3. Jam Sibuk (Peak) vs Jam Sepi (Off-Peak) & Hari Terbaik
     hourly = df.groupby(df["transaction_date"].dt.hour)["total_amount"].agg(["sum", "count"])
-    # Filter jam yang benar-benar aktif (> 1% dari rata-rata transaksi per jam) agar jam nyasar tidak terhitung
     active_hours = hourly[hourly["count"] >= max(5, hourly["count"].mean() * 0.1)]
     if len(active_hours) >= 4:
         peak_hour = int(active_hours["count"].idxmax())
@@ -154,7 +167,7 @@ def generate_business_insights(db: Session, dataset: Dataset) -> Dict[str, Any]:
             "priority": "medium",
             "title": f"Optimasi Jam Sibuk ({peak_hour:02d}:00) & Jam Sepi ({quiet_hour:02d}:00)",
             "finding": f"Puncak transaksi terjadi pukul {peak_hour:02d}:00 ({peak_tx:,} transaksi), sedangkan jam operasional tersepi pukul {quiet_hour:02d}:00 ({quiet_tx:,} transaksi).",
-            "action": f"Pastikan shift barista/kasir penuh sebelum jam {peak_hour:02d}:00, dan buat promo 'Happy Hour' khusus di jam {quiet_hour:02d}:00–{quiet_hour+2:02d}:00.",
+            "action": f"Pastikan shift operasional penuh sebelum jam {peak_hour:02d}:00, dan buat promo 'Happy Hour' khusus di jam {quiet_hour:02d}:00–{min(23, quiet_hour+2):02d}:00.",
         })
 
     day_names = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"]
@@ -170,18 +183,18 @@ def generate_business_insights(db: Session, dataset: Dataset) -> Dict[str, Any]:
             "action": f"Jadwalkan promo spesial hari {day_names[slow_day_idx]} (misal diskon bundling atau bonus loyalty point) untuk meratakan trafik mingguan.",
         })
 
-    # 4. Market Basket / Peluang Bundling Menu
+    # 4. Market Basket / Peluang Bundling Produk
     bundling_pairs = []
     if df["product_name"].notna().any():
-        bundling_pairs = _find_bundling_pairs(df["product_name"], top_n=10)
+        bundling_pairs = _find_bundling_pairs(df, top_n=10)
         if bundling_pairs:
             top_pair = bundling_pairs[0]
             recommendations.append({
                 "category": "product_bundling",
                 "priority": "medium",
                 "title": f"Peluang Paket Bundling: {top_pair['item_a']} + {top_pair['item_b']}",
-                "finding": f"Kedua menu ini paling sering dibeli bersamaan dalam 1 struk ({top_pair['co_occurrence_count']:,} kali, {top_pair['support_pct']}% dari transaksi multi-item).",
-                "action": f"Buat menu paket hemat '{top_pair['item_a']} + {top_pair['item_b']}' atau jadikan rekomendasi upselling kasir untuk menaikkan Average Order Value (AOV).",
+                "finding": f"Kedua produk ini paling sering dibeli bersamaan dalam 1 transaksi ({top_pair['co_occurrence_count']:,} kali, {top_pair['support_pct']}% dari transaksi multi-item).",
+                "action": f"Buat paket hemat '{top_pair['item_a']} + {top_pair['item_b']}' atau jadikan rekomendasi upselling kasir untuk menaikkan Average Order Value (AOV).",
             })
 
     # 5. Perbandingan Outlet
@@ -197,7 +210,7 @@ def generate_business_insights(db: Session, dataset: Dataset) -> Dict[str, Any]:
                 "priority": "medium",
                 "title": f"Kesenjangan Performa Cabang ({top_outlet} vs {low_outlet})",
                 "finding": f"Cabang {top_outlet} memimpin dengan {_fmt_idr(float(outlet_rev.iloc[0]))}, terpaut {gap_pct}% di atas {low_outlet} ({_fmt_idr(float(outlet_rev.iloc[-1]))}).",
-                "action": f"Bandingkan jam ramai dan menu terlaris di {top_outlet} untuk diterapkan sebagai strategi promosi lokal di {low_outlet}.",
+                "action": f"Bandingkan jam ramai dan produk terlaris di {top_outlet} untuk diterapkan sebagai strategi promosi lokal di {low_outlet}.",
             })
 
     # 6. Metode Pembayaran (Cash vs Cashless)
@@ -235,12 +248,11 @@ def generate_business_insights(db: Session, dataset: Dataset) -> Dict[str, Any]:
                 "priority": "high" if diff_pct < -5 else "info",
                 "title": f"Proyeksi 30 Hari Ke Depan: {_fmt_idr(proj_30d)} ({'+' if diff_pct >= 0 else ''}{diff_pct}%)",
                 "finding": f"Model memprediksi omzet 30 hari mendatang sebesar {_fmt_idr(proj_30d)} dibandingkan realisasi 30 hari terakhir ({_fmt_idr(last_30d)}).",
-                "action": "Gunakan angka proyeksi ini sebagai patokan belanja bahan baku dan target penjualan harian tim operasional.",
+                "action": "Gunakan angka proyeksi ini sebagai patokan belanja stok dan target penjualan harian tim operasional.",
             })
         except Exception:
             pass
 
-    # Urutkan rekomendasi: high -> medium -> info
     priority_order = {"high": 0, "medium": 1, "info": 2}
     recommendations.sort(key=lambda r: priority_order.get(r["priority"], 3))
 

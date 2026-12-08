@@ -1,5 +1,6 @@
 import json
-from typing import Any, Dict
+import time
+from typing import Any, Dict, List
 from google import genai
 from google.genai import types
 from sqlalchemy.orm import Session
@@ -26,6 +27,18 @@ def _get_gemini_client() -> genai.Client:
     if not settings.GEMINI_API_KEY:
         raise ValueError("GEMINI_API_KEY belum diatur di file .env.")
     return genai.Client(api_key=settings.GEMINI_API_KEY)
+
+
+def _get_candidate_models() -> List[str]:
+    """Daftar model berurutan: model utama di .env lalu model cadangan jika terkena 503."""
+    candidates = [
+        settings.GEMINI_MODEL,
+        "gemini-2.5-flash",
+        "gemini-2.0-flash",
+        "gemini-2.5-flash-lite",
+    ]
+    seen = set()
+    return [m for m in candidates if m and not (m in seen or seen.add(m))]
 
 
 def _clean_json_response(raw_text: str) -> str:
@@ -70,6 +83,93 @@ def _build_business_context(db: Session, dataset: Dataset) -> Dict[str, Any]:
     }
 
 
+def _build_offline_ai_report(context: Dict[str, Any]) -> Dict[str, Any]:
+    """Susun laporan terstruktur rapi dari engine Python jika semua model Gemini sedang 503."""
+    kpi = context.get("kpi", {})
+    recs = context.get("rule_based_recommendations", [])
+    top_prods = context.get("top_products", [])
+    bundling = context.get("bundling_opportunities", [])
+    forecast = context.get("forecast_outlook", {})
+
+    total_rev = kpi.get("total_revenue", 0)
+    total_trx = kpi.get("total_transactions", 0)
+    avg_order = kpi.get("average_order_value", 0)
+
+    strengths = []
+    if top_prods:
+        p1 = top_prods[0]
+        strengths.append(
+            f"Produk unggulan '{p1.get('product_name', '-')}' memimpin penjualan dengan {p1.get('total_quantity', 0):,} unit terjual."
+        )
+    if avg_order:
+        strengths.append(f"Rata-rata nilai transaksi (AOV) tercatat sebesar Rp {avg_order:,.0f} dari {total_trx:,} transaksi.")
+    if bundling:
+        b1 = bundling[0]
+        strengths.append(
+            f"Peluang cross-selling kuat antara {b1.get('item_a')} dan {b1.get('item_b')} (lift {b1.get('lift', 0)}x)."
+        )
+    if not strengths:
+        strengths.append("Data transaksi historis lengkap dan siap digunakan untuk evaluasi rutin.")
+
+    risks = [
+        f"{r.get('title')}: {r.get('finding')}"
+        for r in recs
+        if r.get("priority") == "high"
+    ] or ["Perlu pemantauan berkala pada hari dengan volume transaksi terendah."]
+
+    action_plan = [
+        {
+            "day_focus": f"Prioritas {idx + 1} ({r.get('category', 'Operasional').title()})",
+            "action": r.get("action", r.get("finding", "")),
+            "expected_impact": r.get("title", "Peningkatan efisiensi operasional dan omzet"),
+        }
+        for idx, r in enumerate(recs[:3])
+    ]
+
+    promos = [
+        {
+            "promo_name": f"Paket Bundling {b.get('item_a')} + {b.get('item_b')}",
+            "mechanism": f"Tawarkan harga paket khusus untuk pembelian bersamaan (confidence {b.get('confidence', 0)}%).",
+            "target_segment": "Pelanggan reguler & jam operasional non-puncak",
+        }
+        for b in bundling[:2]
+    ] or [
+        {
+            "promo_name": "Promo Happy Hour Jam Sepi",
+            "mechanism": "Diskon atau poin loyalti khusus pada jam dengan trafik terendah.",
+            "target_segment": "Pelanggan harian",
+        }
+    ]
+
+    growth_pct = forecast.get("growth_percentage", 0)
+    return {
+        "headline": f"Total omzet tercatat Rp {total_rev:,.0f} dari {total_trx:,} transaksi dengan proyeksi pertumbuhan {growth_pct:+.1f}%.",
+        "executive_summary": (
+            f"Bisnis '{context.get('business_name')}' membukukan pendapatan Rp {total_rev:,.0f} dengan rata-rata "
+            f"nilai belanja Rp {avg_order:,.0f} per transaksi. Berdasarkan analisis pola transaksi otomatis, "
+            f"terdapat beberapa peluang optimasi jadwal operasional dan paket bundling produk untuk menjaga momentum omzet."
+        ),
+        "key_strengths": strengths,
+        "critical_risks": risks,
+        "action_plan_7_days": action_plan,
+        "creative_promo_ideas": promos,
+    }
+
+
+def _format_fallback_strings(recs: List[Dict[str, Any]]) -> List[str]:
+    """Ubah dict rekomendasi menjadi kalimat bersih agar tidak muncul JSON mentah di UI."""
+    formatted = []
+    for r in recs:
+        if isinstance(r, dict):
+            title = r.get("title", "Rekomendasi")
+            finding = r.get("finding", "")
+            action = r.get("action", "")
+            formatted.append(f"{title} — {finding} Saran aksi: {action}".strip())
+        else:
+            formatted.append(str(r))
+    return formatted
+
+
 def generate_ai_executive_summary(
     db: Session,
     dataset: Dataset,
@@ -111,38 +211,49 @@ DATA BISNIS:
 {json.dumps(context, ensure_ascii=False)}
 """
 
+    last_error = None
     try:
         client = _get_gemini_client()
-        response = client.models.generate_content(
-            model=settings.GEMINI_MODEL,
-            contents=prompt,
-            config=types.GenerateContentConfig(
-                system_instruction=BASE_SYSTEM_INSTRUCTION,
-                temperature=0.4,
-                response_mime_type="application/json",
-            ),
-        )
-        ai_result = json.loads(_clean_json_response(response.text))
-        result_payload = {
-            "dataset_id": dataset.id,
-            "mode": "gemini_ai",
-            "model": settings.GEMINI_MODEL,
-            "ai_report": ai_result,
-        }
+        for model_name in _get_candidate_models():
+            try:
+                response = client.models.generate_content(
+                    model=model_name,
+                    contents=prompt,
+                    config=types.GenerateContentConfig(
+                        system_instruction=BASE_SYSTEM_INSTRUCTION,
+                        temperature=0.4,
+                        response_mime_type="application/json",
+                    ),
+                )
+                ai_result = json.loads(_clean_json_response(response.text))
+                result_payload = {
+                    "dataset_id": dataset.id,
+                    "mode": "gemini_ai",
+                    "model": model_name,
+                    "ai_report": ai_result,
+                }
 
-        # 2. Simpan ke MySQL agar request berikutnya instan
-        dataset.ai_summary_cache = result_payload
-        db.commit()
+                # Simpan ke MySQL agar request berikutnya instan
+                dataset.ai_summary_cache = result_payload
+                db.commit()
 
-        return {**result_payload, "cached": False}
-    except Exception as e:
-        return {
-            "dataset_id": dataset.id,
-            "mode": "rule_based_fallback",
-            "cached": False,
-            "warning": f"Gemini tidak dapat diakses ({str(e)}). Menampilkan rekomendasi rule-based.",
-            "fallback_recommendations": context["rule_based_recommendations"],
-        }
+                return {**result_payload, "cached": False}
+            except Exception as model_err:
+                last_error = model_err
+                time.sleep(0.5)
+                continue
+    except Exception as client_err:
+        last_error = client_err
+
+    # Jika semua model Gemini gagal (misal 503 massal / offline), tetap kirim format rapi
+    return {
+        "dataset_id": dataset.id,
+        "mode": "rule_based_fallback",
+        "cached": False,
+        "warning": f"Server AI sedang sibuk ({str(last_error)}). Menampilkan analisis otomatis berbasis data.",
+        "ai_report": _build_offline_ai_report(context),
+        "fallback_recommendations": _format_fallback_strings(context["rule_based_recommendations"]),
+    }
 
 
 def ask_business_advisor(db: Session, dataset: Dataset, question: str) -> Dict[str, Any]:
@@ -156,27 +267,35 @@ PERTANYAAN USER:
 {question}
 """
 
+    last_error = None
     try:
         client = _get_gemini_client()
-        response = client.models.generate_content(
-            model=settings.GEMINI_MODEL,
-            contents=prompt,
-            config=types.GenerateContentConfig(
-                system_instruction=BASE_SYSTEM_INSTRUCTION,
-                temperature=0.3,
-            ),
-        )
+        for model_name in _get_candidate_models():
+            try:
+                response = client.models.generate_content(
+                    model=model_name,
+                    contents=prompt,
+                    config=types.GenerateContentConfig(
+                        system_instruction=BASE_SYSTEM_INSTRUCTION,
+                        temperature=0.3,
+                    ),
+                )
+                return {
+                    "dataset_id": dataset.id,
+                    "model": model_name,
+                    "question": question,
+                    "answer": response.text,
+                }
+            except Exception as model_err:
+                last_error = model_err
+                time.sleep(0.5)
+                continue
+    except Exception as client_err:
+        last_error = client_err
 
-        return {
-            "dataset_id": dataset.id,
-            "model": settings.GEMINI_MODEL,
-            "question": question,
-            "answer": response.text,
-        }
-    except Exception as e:
-        return {
-            "dataset_id": dataset.id,
-            "model": settings.GEMINI_MODEL,
-            "question": question,
-            "answer": f"Maaf, AI Advisor sedang tidak dapat memproses pertanyaan saat ini ({str(e)}). Silakan coba lagi beberapa saat.",
-        }
+    return {
+        "dataset_id": dataset.id,
+        "model": "rule_based_fallback",
+        "question": question,
+        "answer": f"Maaf, AI Advisor sedang mengalami lonjakan trafik ({str(last_error)}). Silakan kirim ulang pertanyaan dalam beberapa detik.",
+    }

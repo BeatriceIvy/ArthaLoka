@@ -1,14 +1,14 @@
-from pydantic import BaseModel, Field
-from app.services.ai_advisor import ask_business_advisor, generate_ai_executive_summary
+from datetime import date
+from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy.orm import Session
-
 from fastapi.responses import StreamingResponse
-from app.services.export import build_excel_report
+from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.models.dataset import Dataset
+from app.services.ai_advisor import ask_business_advisor, generate_ai_executive_summary
 from app.services.analytics import (
     get_breakdown_analytics,
     get_overview_analytics,
@@ -16,6 +16,8 @@ from app.services.analytics import (
     get_sales_forecast,
     get_sales_trend,
 )
+from app.services.export import build_excel_report
+from app.services.insights import generate_business_insights
 
 router = APIRouter(prefix="/api/analytics", tags=["Analytics & Forecasting"])
 
@@ -64,18 +66,31 @@ def analytics_breakdown(dataset_id: str, db: Session = Depends(get_db)):
     return get_breakdown_analytics(db, dataset)
 
 
+@router.get("/{dataset_id}/insights")
+def analytics_insights(dataset_id: str, db: Session = Depends(get_db)):
+    dataset = _get_ready_dataset(db, dataset_id)
+    return generate_business_insights(db, dataset)
+
+
 @router.get("/{dataset_id}/forecast")
 def analytics_forecast(
     dataset_id: str,
-    horizon_days: int = Query(30, ge=7, le=90),
+    horizon_days: int = Query(30, ge=1, le=730),
+    target_date: Optional[date] = Query(None),
     db: Session = Depends(get_db),
 ):
     dataset = _get_ready_dataset(db, dataset_id)
     try:
-        return get_sales_forecast(db, dataset, horizon_days=horizon_days)
+        return get_sales_forecast(
+            db,
+            dataset,
+            horizon_days=horizon_days,
+            target_date=target_date,
+        )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
-    
+
+
 class AskAdvisorRequest(BaseModel):
     question: str = Field(..., min_length=3, max_length=500, description="Pertanyaan bebas seputar data bisnis")
 
@@ -83,7 +98,7 @@ class AskAdvisorRequest(BaseModel):
 @router.get("/{dataset_id}/ai-summary")
 def analytics_ai_summary(
     dataset_id: str,
-    force_refresh: bool = Query(False, description="Set true untuk generate ulang dari Gemini"),
+    force_refresh: bool = Query(False, description="Set true untuk generate ulang dari 'Gemini'"),
     db: Session = Depends(get_db),
 ):
     dataset = _get_ready_dataset(db, dataset_id)
@@ -103,7 +118,8 @@ def analytics_ask_advisor(
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         raise HTTPException(status_code=502, detail=f"Gagal menghubungi Gemini API: {str(e)}")
-    
+
+
 @router.get("/{dataset_id}/export-excel")
 def analytics_export_excel(dataset_id: str, db: Session = Depends(get_db)):
     dataset = _get_ready_dataset(db, dataset_id)
