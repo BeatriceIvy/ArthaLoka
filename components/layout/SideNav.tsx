@@ -42,8 +42,10 @@ export function SideNav({ onNavigate }: { onNavigate?: () => void }) {
 
   const linkClass = (current: boolean) =>
     cn(
-      "flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-      current ? "bg-nila-700 text-white" : "text-slate-700 hover:bg-slate-100",
+      "relative flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors duration-150 pointer-coarse:min-h-11",
+      current
+        ? "bg-primary-soft text-primary-text before:absolute before:inset-y-2 before:start-0 before:w-0.5 before:rounded-full before:bg-primary"
+        : "text-fg-muted hover:bg-hover hover:text-fg",
     );
 
   const renderTop = (href: string, label: string, icon: IconName) => {
@@ -79,12 +81,12 @@ export function SideNav({ onNavigate }: { onNavigate?: () => void }) {
             onClick={onNavigate}
             aria-label={t("nav.lockedLabel", { item: label, reason: lockedReason })}
             title={lockedReason}
-            className="flex items-start gap-2.5 rounded-lg px-3 py-2 text-sm text-slate-400 hover:bg-slate-50"
+            className="flex items-start gap-2.5 rounded-lg px-3 py-2 text-sm text-fg-subtle transition-colors hover:bg-hover pointer-coarse:min-h-11"
           >
             <Icon name="lock" className="mt-0.5 size-4.5" />
             <span className="min-w-0">
-              <span className="block font-medium">{label}</span>
-              <span className="block text-[11px] leading-snug text-slate-500">{lockedReason}</span>
+              <span className="block font-medium text-fg-muted">{label}</span>
+              <span className="block text-xs leading-snug text-fg-subtle">{lockedReason}</span>
             </span>
           </Link>
         </li>
@@ -101,8 +103,8 @@ export function SideNav({ onNavigate }: { onNavigate?: () => void }) {
   };
 
   return (
-    <nav aria-label={t("nav.main")} className="flex flex-col gap-5">
-      <ul className="space-y-1">
+    <nav aria-label={t("nav.main")} className="flex flex-col gap-6">
+      <ul className="space-y-0.5">
         {renderTop("/", t("nav.dashboard"), "home")}
         {renderTop("/import", t("nav.import"), "upload")}
       </ul>
@@ -112,16 +114,16 @@ export function SideNav({ onNavigate }: { onNavigate?: () => void }) {
       {active.id ? (
         <>
           <div>
-            <p className="px-3 pb-1 text-[11px] font-semibold tracking-wide text-slate-500 uppercase">{t("nav.datasetSection")}</p>
-            <ul className="space-y-1">{IMPORT_ITEMS.map(renderDatasetItem)}</ul>
+            <p className="px-3 pb-1.5 text-xs font-medium text-fg-subtle">{t("nav.datasetSection")}</p>
+            <ul className="space-y-0.5">{IMPORT_ITEMS.map(renderDatasetItem)}</ul>
           </div>
           <div>
-            <p className="px-3 pb-1 text-[11px] font-semibold tracking-wide text-slate-500 uppercase">{t("nav.analyticsSection")}</p>
-            <ul className="space-y-1">{ANALYTICS_ITEMS.map(renderDatasetItem)}</ul>
+            <p className="px-3 pb-1.5 text-xs font-medium text-fg-subtle">{t("nav.analyticsSection")}</p>
+            <ul className="space-y-0.5">{ANALYTICS_ITEMS.map(renderDatasetItem)}</ul>
           </div>
         </>
       ) : (
-        <p className="px-3 text-xs text-slate-500">{t("nav.noActiveDataset")}</p>
+        <p className="px-3 text-xs text-fg-subtle">{t("nav.noActiveDataset")}</p>
       )}
     </nav>
   );

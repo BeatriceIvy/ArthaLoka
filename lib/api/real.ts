@@ -7,6 +7,24 @@ const LONG = 120_000;
 export const realApi: ArthaApi = {
   health: () => request("/health", { timeoutMs: 5_000 }),
 
+  register: ({ email, password, companyName }) =>
+    request("/api/auth/register", {
+      method: "POST",
+      json: { email, password, company_name: companyName },
+      anonymous: true,
+    }),
+
+  login: (email, password) =>
+    request("/api/auth/login", { method: "POST", json: { email, password }, anonymous: true }),
+
+  me: () => request("/api/auth/me"),
+
+  listDatasets: () => request("/api/datasets"),
+
+  deleteDataset: async (id) => {
+    await request(`/api/datasets/${encodeURIComponent(id)}`, { method: "DELETE" });
+  },
+
   uploadDataset: ({ name, transactionFile, productFile }) => {
     const form = new FormData();
     form.append("name", name);
@@ -33,9 +51,11 @@ export const realApi: ArthaApi = {
 
   getBreakdown: (id) => request(`/api/analytics/${encodeURIComponent(id)}/breakdown`),
 
-  getForecast: (id, horizonDays) =>
+  // `target_date` wins over `horizon_days` on the backend. The first call per dataset runs
+  // GridSearchCV (several seconds); later calls reuse the cached model.
+  getForecast: (id, { horizonDays, targetDate }) =>
     request(`/api/analytics/${encodeURIComponent(id)}/forecast`, {
-      query: { horizon_days: horizonDays },
+      query: { horizon_days: horizonDays, target_date: targetDate },
       timeoutMs: LONG,
     }),
 

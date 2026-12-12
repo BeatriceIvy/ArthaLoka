@@ -24,7 +24,7 @@ export function DatasetSnapshot({ entry }: { entry: DatasetEntry }) {
 
   const header = (
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <h2 className="text-lg font-semibold text-slate-900">
+      <h2 className="text-lg font-semibold text-fg">
         {t("dashboard.snapshotTitle", { name: entry.name })}
       </h2>
       {isReady && (
@@ -64,16 +64,19 @@ export function DatasetSnapshot({ entry }: { entry: DatasetEntry }) {
   return (
     <section className="space-y-3" aria-label={t("dashboard.snapshotTitle", { name: entry.name })}>
       {header}
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard
           label={t("kpi.revenue")}
           icon="chart"
           loading={loading}
           value={kpi ? fmt.idr(kpi.total_revenue) : null}
+          count={kpi ? { to: kpi.total_revenue, format: (n) => fmt.idr(n) } : undefined}
           hint={range ? <Ltr>{t("common.dateRange", { start: fmt.date(range.start), end: fmt.date(range.end) })}</Ltr> : undefined}
         />
-        <KpiCard label={t("kpi.transactions")} icon="table" loading={loading} value={kpi ? fmt.number(kpi.total_transactions) : null} />
-        <KpiCard label={t("kpi.aov")} icon="box" loading={loading} value={kpi ? fmt.idr(kpi.average_order_value) : null} />
+        <KpiCard label={t("kpi.transactions")} icon="table" loading={loading} value={kpi ? fmt.number(kpi.total_transactions) : null}
+          count={kpi ? { to: kpi.total_transactions, format: (n) => fmt.number(Math.round(n)) } : undefined} />
+        <KpiCard label={t("kpi.aov")} icon="box" loading={loading} value={kpi ? fmt.idr(kpi.average_order_value) : null}
+          count={kpi ? { to: kpi.average_order_value, format: (n) => fmt.idr(n) } : undefined} />
         <KpiCard
           label={t("kpi.growth")}
           icon="trend"

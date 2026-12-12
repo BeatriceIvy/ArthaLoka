@@ -32,7 +32,7 @@ export function TypeBadge({ dtype }: { dtype: string }) {
   return (
     <span className="inline-flex items-center gap-1.5">
       <Badge tone={TYPE_TONE[group]}>{t(`types.${group}`)}</Badge>
-      <code className="text-[11px] text-slate-500" dir="ltr">
+      <code className="text-xs text-fg-subtle" dir="ltr">
         {dtype}
       </code>
     </span>

@@ -103,3 +103,4 @@ urllib3==2.8.0
 uvicorn==0.53.0
 virtualenv @ git+https://github.com/pypa/virtualenv.git@7af37246dfa15b42e9415ceca1315f4383eb5401
 webencodings==0.6.1
+xlrd==2.0.2

@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # Environment & Rahasia
 .env
 .env.*
@@ -9,7 +8,10 @@ env/
 # File cache bawaan Python
 __pycache__/
 *.py[cod]
-=======
+
+# Uploaded datasets (customer data, never commit)
+/storage/
+
 # See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
 
 # dependencies
@@ -54,4 +56,3 @@ next-env.d.ts
 
 # keep the documented example env file committable
 !.env.example
->>>>>>> 5934c210053c4c6a40cec6e5ced9a8aa8f451646

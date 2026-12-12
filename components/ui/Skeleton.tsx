@@ -5,7 +5,7 @@ import { cn } from "@/lib/cn";
 import { useT } from "@/lib/i18n/I18nProvider";
 
 export function Skeleton({ className, style }: { className?: string; style?: CSSProperties }) {
-  return <div className={cn("animate-pulse rounded-md bg-slate-200/80", className)} style={style} aria-hidden="true" />;
+  return <div className={cn("shimmer rounded-md", className)} style={style} aria-hidden="true" />;
 }
 
 /** Announces loading to assistive tech while showing placeholder blocks. */
@@ -24,10 +24,10 @@ export function SkeletonBlock({ lines = 3, className }: { lines?: number; classN
 export function SkeletonCards({ count = 4, className }: { count?: number; className?: string }) {
   const { t } = useT();
   return (
-    <div className={cn("grid gap-3 sm:grid-cols-2 xl:grid-cols-4", className)} role="status" aria-live="polite">
+    <div className={cn("grid gap-4 sm:grid-cols-2 xl:grid-cols-4", className)} role="status" aria-live="polite">
       <span className="sr-only">{t("common.loading")}</span>
       {Array.from({ length: count }, (_, i) => (
-        <div key={i} className="rounded-xl border border-slate-200 bg-white p-4">
+        <div key={i} className="rounded-xl border border-line bg-surface p-4 shadow-card sm:p-5">
           <Skeleton className="h-3 w-1/2" />
           <Skeleton className="mt-3 h-7 w-3/4" />
           <Skeleton className="mt-3 h-3 w-1/3" />

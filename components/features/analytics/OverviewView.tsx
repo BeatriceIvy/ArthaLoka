@@ -72,37 +72,43 @@ function OverviewBody({ datasetId, caps }: { datasetId: string; caps: Capabiliti
   }
 
   return (
-    <div className="space-y-6">
+    <div className="stagger space-y-6">
       {overview.status === "error" && <ErrorState error={overview.error} onRetry={overview.reload} />}
 
       {range && (
-        <p className="inline-flex flex-wrap items-center gap-2 rounded-full bg-white px-3 py-1.5 text-sm text-slate-700 ring-1 ring-slate-200">
-          <Icon name="calendar" className="size-4 text-nila-600" />
+        <p className="inline-flex flex-wrap items-center gap-2 rounded-full bg-surface px-3 py-1.5 text-sm text-fg-muted ring-1 ring-line">
+          <Icon name="calendar" className="size-4 text-primary-text" />
           <Ltr>{t("analytics.dataRange", { range: t("common.dateRange", { start: fmt.date(range.start), end: fmt.date(range.end) }) })}</Ltr>
-          <span className="text-slate-500">· {tn("analytics.activeDays", range.active_days)}</span>
+          <span className="text-fg-subtle">· {tn("analytics.activeDays", range.active_days)}</span>
         </p>
       )}
 
       {overview.status !== "error" && (
-      <section aria-label={t("overview.title")} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <KpiCard label={t("kpi.revenue")} icon="chart" loading={loading} value={kpi ? fmt.idr(kpi.total_revenue) : null} />
+      <section aria-label={t("overview.title")} className="stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <KpiCard label={t("kpi.revenue")} icon="chart" loading={loading} value={kpi ? fmt.idr(kpi.total_revenue) : null}
+          count={kpi ? { to: kpi.total_revenue, format: (n) => fmt.idr(n) } : undefined} />
         <KpiCard
           label={t("overview.netSales")}
           icon="chart"
           loading={loading}
           value={kpi && kpi.total_net_sales !== null ? fmt.idr(kpi.total_net_sales) : null}
+          count={kpi && kpi.total_net_sales !== null ? { to: kpi.total_net_sales, format: (n) => fmt.idr(n) } : undefined}
           unavailableReason={t("overview.netSalesUnavailable")}
         />
-        <KpiCard label={t("kpi.transactions")} icon="table" loading={loading} value={kpi ? fmt.number(kpi.total_transactions) : null} />
+        <KpiCard label={t("kpi.transactions")} icon="table" loading={loading} value={kpi ? fmt.number(kpi.total_transactions) : null}
+          count={kpi ? { to: kpi.total_transactions, format: (n) => fmt.number(Math.round(n)) } : undefined} />
         <KpiCard
           label={t("overview.items")}
           icon="box"
           loading={loading}
           value={kpi && kpi.total_items !== null ? fmt.number(kpi.total_items) : null}
+          count={kpi && kpi.total_items !== null ? { to: kpi.total_items, format: (n) => fmt.number(Math.round(n)) } : undefined}
           unavailableReason={t("overview.itemsUnavailable")}
         />
-        <KpiCard label={t("kpi.aov")} icon="box" loading={loading} value={kpi ? fmt.idr(kpi.average_order_value) : null} />
-        <KpiCard label={t("kpi.dailyRevenue")} icon="calendar" loading={loading} value={kpi ? fmt.idr(kpi.average_daily_revenue) : null} />
+        <KpiCard label={t("kpi.aov")} icon="box" loading={loading} value={kpi ? fmt.idr(kpi.average_order_value) : null}
+          count={kpi ? { to: kpi.average_order_value, format: (n) => fmt.idr(n) } : undefined} />
+        <KpiCard label={t("kpi.dailyRevenue")} icon="calendar" loading={loading} value={kpi ? fmt.idr(kpi.average_daily_revenue) : null}
+          count={kpi ? { to: kpi.average_daily_revenue, format: (n) => fmt.idr(n) } : undefined} />
         <KpiCard
           label={t("kpi.growth")}
           icon="trend"
@@ -159,7 +165,7 @@ function OverviewBody({ datasetId, caps }: { datasetId: string; caps: Capabiliti
             height={240}
             summary={txSeries.length ? t("overview.txSummary", { min: fmt.number(Math.min(...txSeries.map((p) => p.value))), max: fmt.number(Math.max(...txSeries.map((p) => p.value))) }) : undefined}
           >
-            <TrendChart data={txSeries} granularity={granularity} kind="number" seriesName={t("overview.transactionsSeries")} color={CHART.forecast} axisTitle={t("overview.transactionsSeries")} />
+            <TrendChart data={txSeries} granularity={granularity} kind="number" seriesName={t("overview.transactionsSeries")} color={CHART.series3} axisTitle={t("overview.transactionsSeries")} />
           </ChartCard>
 
           <div className="grid gap-5 xl:grid-cols-2">
@@ -181,7 +187,7 @@ function OverviewBody({ datasetId, caps }: { datasetId: string; caps: Capabiliti
               height={240}
               summary={bestHour && worstHour ? t("analytics.summaryBars", { top: bestHour.label, topValue: fmt.idr(bestHour.value), bottom: worstHour.label, bottomValue: fmt.idr(worstHour.value) }) : undefined}
             >
-              <BarsChart data={hours} orientation="columns" kind="idr" seriesName={t("overview.revenueSeries")} color={CHART.forecast} />
+              <BarsChart data={hours} orientation="columns" kind="idr" seriesName={t("overview.revenueSeries")} color={CHART.series3} />
             </ChartCard>
           </div>
         </>

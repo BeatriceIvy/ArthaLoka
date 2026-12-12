@@ -174,18 +174,66 @@ export interface BreakdownResponse {
   by_payment_method: BreakdownRow[];
 }
 
+/** How the backend groups forecast points: long horizons are summed per week / month. */
+export type ForecastGranularity = "daily" | "weekly" | "monthly";
+
+/** One candidate model as evaluated by GridSearchCV (CV error) and on the held-out days. */
+export interface ForecastModelRow {
+  /** Stable key, e.g. `level_weekday` (the UI translates it). */
+  model: string;
+  /** Backend label (Indonesian/English mix); only a fallback. */
+  label: string;
+  best_params: Record<string, number | string | null>;
+  cv_mae: number | null;
+  holdout_mae: number | null;
+  holdout_mape_pct: number | null;
+  holdout_wape_pct: number | null;
+  selected: boolean;
+}
+
+export interface ForecastModelInfo {
+  /** Backend text (Indonesian): best model name plus how it was chosen. */
+  algorithm: string;
+  training_days: number;
+  /** Error on the held-out days. `null` when the data is too short to validate. */
+  validation_mae: number | null;
+  validation_mape_pct: number | null;
+  /** Fields below exist since the multi-model engine; older backends omit them. */
+  best_model?: string;
+  best_params?: Record<string, number | string | null>;
+  /** false when the data was too short (< 49 days) for GridSearchCV. */
+  grid_search?: boolean;
+  validation_wape_pct?: number | null;
+  /** Mean absolute error across the rolling CV folds (the model-selection score). */
+  cv_mae?: number | null;
+  cv_folds?: number;
+  holdout_days?: number;
+  /** Positive = selected model beat the weekday baseline on the held-out days. */
+  improvement_vs_baseline_pct?: number | null;
+  interval?: string;
+  model_comparison?: ForecastModelRow[];
+  /** Backend note (Indonesian), present when no tuning was possible. */
+  notes?: string;
+}
+
 export interface ForecastResponse {
   dataset_id: string;
   horizon_days: number;
-  model_info: {
-    algorithm: string;
-    training_days: number;
-    validation_mae: number;
-    validation_mape_pct: number | null;
-  };
+  /** `daily` ≤ 60 days, `weekly` ≤ 180, otherwise `monthly`. Absent on older backends (= daily). */
+  granularity?: ForecastGranularity;
+  last_historical_date?: string;
+  target_end_date?: string;
+  model_info: ForecastModelInfo;
   projected_total_revenue: number;
+  /** Actual revenue per day / week / month, matching `granularity`. */
   recent_history: { date: string; actual_revenue: number }[];
   forecast: { date: string; predicted_revenue: number; lower_bound: number; upper_bound: number }[];
+}
+
+/** Either a number of days (1–730) or a target date after the last data day (ISO `YYYY-MM-DD`). */
+export interface ForecastRequest {
+  horizonDays?: number;
+  targetDate?: string;
 }
 
 export type InsightPriority = "high" | "medium" | "info";
@@ -241,8 +289,41 @@ export interface UploadInput {
 }
 
 /** One function per endpoint. Real and mock adapters both implement this. */
+export interface AuthUser {
+  id: string;
+  email: string;
+  company_name: string;
+  created_at: string;
+}
+
+export interface AuthResponse {
+  access_token: string;
+  token_type: string;
+  user: AuthUser;
+}
+
+export interface RegisterInput {
+  email: string;
+  password: string;
+  companyName: string;
+}
+
+/** One row of `GET /api/datasets` (the caller's own datasets only). */
+export interface DatasetListItem {
+  dataset_id: string;
+  name: string;
+  status: DatasetStatus;
+  row_count: number;
+  created_at: string;
+}
+
 export interface ArthaApi {
   health(): Promise<HealthResponse>;
+  register(input: RegisterInput): Promise<AuthResponse>;
+  login(email: string, password: string): Promise<AuthResponse>;
+  me(): Promise<AuthUser>;
+  listDatasets(): Promise<DatasetListItem[]>;
+  deleteDataset(datasetId: string): Promise<void>;
   uploadDataset(input: UploadInput): Promise<DatasetUploadResponse>;
   getPreview(datasetId: string, limit?: number): Promise<DatasetPreviewResponse>;
   suggestMapping(datasetId: string): Promise<SuggestMappingResponse>;
@@ -251,6 +332,6 @@ export interface ArthaApi {
   getTrend(datasetId: string, granularity: Granularity): Promise<TrendResponse>;
   getProducts(datasetId: string, topN?: number): Promise<ProductsResponse>;
   getBreakdown(datasetId: string): Promise<BreakdownResponse>;
-  getForecast(datasetId: string, horizonDays: number): Promise<ForecastResponse>;
+  getForecast(datasetId: string, request: ForecastRequest): Promise<ForecastResponse>;
   getInsights(datasetId: string): Promise<InsightsResponse>;
 }

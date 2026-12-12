@@ -3,23 +3,26 @@ import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { Spinner } from "./Spinner";
 
-type Variant = "primary" | "secondary" | "ghost" | "accent";
+type Variant = "primary" | "secondary" | "ghost" | "accent" | "danger";
 type Size = "sm" | "md";
 
 const VARIANTS: Record<Variant, string> = {
-  primary: "bg-nila-700 text-white hover:bg-nila-800 disabled:bg-nila-300",
-  accent: "bg-zamrud-600 text-white hover:bg-zamrud-700 disabled:bg-zamrud-300",
-  secondary: "border border-slate-300 bg-white text-slate-800 hover:bg-slate-50 disabled:text-slate-400",
-  ghost: "text-nila-700 hover:bg-nila-50 disabled:text-slate-400",
+  primary: "bg-primary text-on-primary shadow-xs hover:bg-primary-hover",
+  // "accent" keeps its name for call sites; the palette has one accent, so it is the success-solid confirm style.
+  accent: "bg-success-solid text-white shadow-xs hover:brightness-110",
+  secondary: "border border-line bg-surface text-fg shadow-xs hover:border-line-strong hover:bg-raised",
+  ghost: "text-primary-text hover:bg-primary-soft",
+  danger: "bg-danger-solid text-white shadow-xs hover:brightness-110",
 };
 const SIZES: Record<Size, string> = {
-  sm: "h-8 gap-1.5 px-3 text-sm",
-  md: "h-10 gap-2 px-4 text-sm",
+  sm: "h-8 gap-1.5 px-3 text-sm pointer-coarse:h-11",
+  md: "h-10 gap-2 px-4 text-sm pointer-coarse:h-11",
 };
 
 export function buttonClasses(variant: Variant = "primary", size: Size = "md", className?: string) {
   return cn(
-    "inline-flex items-center justify-center rounded-lg font-medium whitespace-nowrap transition-colors disabled:cursor-not-allowed",
+    "pressable inline-flex items-center justify-center rounded-lg font-medium whitespace-nowrap select-none",
+    "disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none aria-busy:cursor-progress",
     VARIANTS[variant],
     SIZES[size],
     className,

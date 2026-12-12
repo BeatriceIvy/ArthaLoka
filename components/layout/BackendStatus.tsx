@@ -5,10 +5,10 @@ import { useHealth } from "@/lib/hooks/useHealth";
 import { useT } from "@/lib/i18n/I18nProvider";
 
 const DOT = {
-  checking: "bg-slate-400 animate-pulse",
-  online: "bg-zamrud-500",
-  offline: "bg-danger-600",
-  mock: "bg-warn-600",
+  checking: "bg-fg-subtle animate-pulse",
+  online: "bg-success-solid",
+  offline: "bg-danger-solid",
+  mock: "bg-warn-solid",
 } as const;
 
 /** "Is the backend reachable?" indicator (GET /health every 30 s). */
@@ -17,7 +17,7 @@ export function BackendStatus({ className }: { className?: string }) {
   const status = useHealth();
   return (
     <p
-      className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-white px-2.5 py-1 text-xs text-slate-700 ring-1 ring-slate-200", className)}
+      className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-surface px-2.5 py-1 text-xs text-fg-muted ring-1 ring-line ring-inset", className)}
       role="status"
       aria-live="polite"
     >

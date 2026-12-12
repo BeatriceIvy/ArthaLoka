@@ -1,3 +1,4 @@
+import { clearSession, getToken } from "@/lib/auth/session";
 import { ApiError, toApiError } from "./errors";
 
 export const API_BASE_URL = (process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000").replace(/\/+$/, "");
@@ -5,7 +6,9 @@ export const API_BASE_URL = (process.env.NEXT_PUBLIC_API_BASE_URL || "http://loc
 const DEFAULT_TIMEOUT_MS = 30_000;
 
 interface RequestOptions {
-  method?: "GET" | "POST";
+  method?: "GET" | "POST" | "DELETE";
+  /** Login/register: a 401 here means "wrong credentials", not "session expired". */
+  anonymous?: boolean;
   query?: Record<string, string | number | undefined>;
   json?: unknown;
   form?: FormData;
@@ -37,14 +40,22 @@ function extractDetail(body: unknown): string {
   return "";
 }
 
+function buildHeaders(hasJson: boolean, anonymous: boolean): Record<string, string> {
+  const headers: Record<string, string> = { Accept: "application/json" };
+  if (hasJson) headers["Content-Type"] = "application/json";
+  const token = anonymous ? null : getToken();
+  if (token) headers.Authorization = `Bearer ${token}`;
+  return headers;
+}
+
 /** Typed fetch wrapper: JSON in/out, timeout, errors normalised to ApiError. */
 export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { method = "GET", query, json, form, timeoutMs = DEFAULT_TIMEOUT_MS } = options;
+  const { method = "GET", query, json, form, timeoutMs = DEFAULT_TIMEOUT_MS, anonymous = false } = options;
   let response: Response;
   try {
     response = await fetch(buildUrl(path, query), {
       method,
-      headers: json !== undefined ? { "Content-Type": "application/json", Accept: "application/json" } : { Accept: "application/json" },
+      headers: buildHeaders(json !== undefined, anonymous),
       body: form ?? (json !== undefined ? JSON.stringify(json) : undefined),
       signal: AbortSignal.timeout(timeoutMs),
       cache: "no-store",
@@ -64,6 +75,8 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   }
 
   if (!response.ok) {
+    // A rejected token (expired, tampered, account removed) ends the session; the app shell then redirects to /login.
+    if (response.status === 401 && !anonymous) clearSession({ expired: true });
     throw new ApiError("http", response.status, extractDetail(body));
   }
   return body as T;

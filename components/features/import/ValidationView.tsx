@@ -43,7 +43,7 @@ export function ValidationView({ datasetId }: { datasetId: string }) {
         <ImportSteps current="validation" datasetId={datasetId} />
       </PageHeader>
 
-      <div className="space-y-5">
+      <div className="space-y-6">
         {report ? (
           <ReportSection report={report} processedAt={entry?.processed_at} />
         ) : (
@@ -84,8 +84,8 @@ function ReportSection({ report, processedAt }: { report: ValidationReport; proc
   const validShare = report.total_raw_rows > 0 ? (report.valid_rows / report.total_raw_rows) * 100 : null;
   return (
     <>
-      {processedAt && <p className="text-xs text-slate-500">{t("validation.reportFrom", { date: fmt.date(processedAt) })}</p>}
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      {processedAt && <p className="text-xs text-fg-subtle">{t("validation.reportFrom", { date: fmt.date(processedAt) })}</p>}
+      <div className="stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <KpiCard label={t("validation.totalRaw")} value={fmt.number(report.total_raw_rows)} icon="table" />
         <KpiCard
           label={t("validation.validRows")}
@@ -107,11 +107,11 @@ function ReportSection({ report, processedAt }: { report: ValidationReport; proc
         <Card as="section" aria-labelledby="val-range">
           <CardHeader id="val-range" title={t("validation.dateRange")} />
           <CardBody className="space-y-2">
-            <p className="text-lg font-semibold text-slate-900">
+            <p className="text-lg font-semibold text-fg">
               {t("common.dateRange", { start: fmt.date(report.date_range.start), end: fmt.date(report.date_range.end) })}
             </p>
-            <p className="text-sm text-slate-600">
-              {t("validation.uniqueDays")}: <Ltr className="font-medium text-slate-900">{fmt.number(report.date_range.unique_days)}</Ltr>
+            <p className="text-sm text-fg-muted">
+              {t("validation.uniqueDays")}: <Ltr className="font-medium text-fg">{fmt.number(report.date_range.unique_days)}</Ltr>
             </p>
           </CardBody>
         </Card>
@@ -120,7 +120,7 @@ function ReportSection({ report, processedAt }: { report: ValidationReport; proc
           <CardHeader id="val-warn" title={t("validation.warningsTitle")} />
           <CardBody>
             {report.warnings.length === 0 ? (
-              <p className="flex items-center gap-2 text-sm text-zamrud-700">
+              <p className="flex items-center gap-2 text-sm text-success">
                 <Icon name="checkCircle" className="size-4" />
                 {t("validation.noWarnings")}
               </p>
@@ -128,7 +128,7 @@ function ReportSection({ report, processedAt }: { report: ValidationReport; proc
               <>
                 <ul className="space-y-2">
                   {report.warnings.map((w, i) => (
-                    <li key={i} className="flex items-start gap-2 text-sm text-warn-800">
+                    <li key={i} className="flex items-start gap-2 text-sm text-warn">
                       <Icon name="alert" className="mt-0.5 size-4" />
                       <BackendText>{w}</BackendText>
                     </li>

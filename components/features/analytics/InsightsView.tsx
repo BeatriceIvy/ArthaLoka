@@ -42,7 +42,7 @@ function InsightsBody({ datasetId }: { datasetId: string }) {
 
   if (insights.status === "loading") {
     return (
-      <div className="space-y-5">
+      <div className="space-y-6">
         <SkeletonCards count={3} className="xl:grid-cols-3" />
         <SkeletonTable rows={6} />
       </div>
@@ -53,7 +53,7 @@ function InsightsBody({ datasetId }: { datasetId: string }) {
     // FastAPI answers an unknown route with detail "Not Found"; an unknown dataset has its own detail text.
     if (insights.error.isNotFound && insights.error.message === "Not Found") {
       return (
-        <div className="space-y-5">
+        <div className="space-y-6">
           <UnavailableNotice title={t("insights.endpointTitle")} reason={t("insights.endpointBody")} />
           <Disclaimer />
         </div>
@@ -96,8 +96,8 @@ function InsightsContent({ data }: { data: InsightsResponse }) {
   );
 
   return (
-    <div className="space-y-6">
-      <section aria-label={t("insights.title")} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="stagger space-y-6">
+      <section aria-label={t("insights.title")} className="stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard label={t("insights.total")} icon="bulb" value={fmt.number(data.summary.total_recommendations)} />
         <KpiCard label={t("insights.high")} icon="alert" value={fmt.number(data.summary.high_priority_count)} />
         <KpiCard label={t("insights.anomalies")} icon="chart" value={fmt.number(data.summary.anomalies_detected)} />
@@ -155,31 +155,31 @@ function InsightsContent({ data }: { data: InsightsResponse }) {
               if (group.length === 0) return null;
               return (
                 <div key={p} className="space-y-3">
-                  <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-800">
+                  <h3 className="flex items-center gap-2 text-sm font-semibold text-fg">
                     <Badge tone={PRIORITY_TONE[p]} icon={PRIORITY_ICON[p]}>
                       {t(`insights.priorities.${p}`)}
                     </Badge>
-                    <Ltr className="text-xs font-normal text-slate-500">{fmt.number(group.length)}</Ltr>
+                    <Ltr className="text-xs font-normal text-fg-subtle">{fmt.number(group.length)}</Ltr>
                   </h3>
-                  <ul className="grid gap-3 lg:grid-cols-2">
+                  <ul className="stagger grid gap-4 lg:grid-cols-2">
                     {group.map((r, i) => (
-                      <li key={`${r.title}-${i}`} className="rounded-xl border border-slate-200 bg-white p-4">
+                      <li key={`${r.title}-${i}`} className="rounded-xl border border-line bg-surface p-4 shadow-card transition-shadow duration-200 hover:shadow-card-hover sm:p-5">
                         <div className="mb-2 flex flex-wrap items-center gap-2">
                           <Badge tone="neutral">{categoryLabel(r.category, t)}</Badge>
                         </div>
-                        <p className="font-semibold text-slate-900">
+                        <p className="font-semibold text-fg">
                           <BackendText>{r.title}</BackendText>
                         </p>
                         <dl className="mt-3 space-y-2 text-sm">
                           <div>
-                            <dt className="text-xs font-semibold text-slate-500">{t("insights.finding")}</dt>
-                            <dd className="text-slate-700">
+                            <dt className="text-xs font-semibold text-fg-subtle">{t("insights.finding")}</dt>
+                            <dd className="text-fg-muted">
                               <BackendText>{r.finding}</BackendText>
                             </dd>
                           </div>
                           <div>
-                            <dt className="text-xs font-semibold text-zamrud-700">{t("insights.action")}</dt>
-                            <dd className="text-slate-700">
+                            <dt className="text-xs font-semibold text-success">{t("insights.action")}</dt>
+                            <dd className="text-fg-muted">
                               <BackendText>{r.action}</BackendText>
                             </dd>
                           </div>
@@ -195,17 +195,17 @@ function InsightsContent({ data }: { data: InsightsResponse }) {
       </Card>
 
       <section aria-labelledby="evidence-title" className="space-y-5">
-        <h2 id="evidence-title" className="text-lg font-semibold text-slate-900">
+        <h2 id="evidence-title" className="text-lg font-semibold text-fg">
           {t("insights.evidenceTitle")}
         </h2>
         <div className="grid gap-5 xl:grid-cols-2">
           <Card as="section" className="min-w-0">
             <CardHeader level={3} title={t("insights.spikesTitle")} description={t("insights.meanDaily", { value: fmt.idr(data.anomalies.mean_daily_revenue) })} />
-            <CardBody>{data.anomalies.spikes.length ? anomalyRows(data.anomalies.spikes) : <p className="text-sm text-slate-600">{t("insights.noSpikes")}</p>}</CardBody>
+            <CardBody>{data.anomalies.spikes.length ? anomalyRows(data.anomalies.spikes) : <p className="text-sm text-fg-muted">{t("insights.noSpikes")}</p>}</CardBody>
           </Card>
           <Card as="section" className="min-w-0">
             <CardHeader level={3} title={t("insights.dropsTitle")} description={t("insights.meanDaily", { value: fmt.idr(data.anomalies.mean_daily_revenue) })} />
-            <CardBody>{data.anomalies.drops.length ? anomalyRows(data.anomalies.drops) : <p className="text-sm text-slate-600">{t("insights.noDrops")}</p>}</CardBody>
+            <CardBody>{data.anomalies.drops.length ? anomalyRows(data.anomalies.drops) : <p className="text-sm text-fg-muted">{t("insights.noDrops")}</p>}</CardBody>
           </Card>
         </div>
 
@@ -213,7 +213,7 @@ function InsightsContent({ data }: { data: InsightsResponse }) {
           <CardHeader level={3} title={t("insights.bundlingTitle")} />
           <CardBody>
             {data.bundling_opportunities.length === 0 ? (
-              <p className="text-sm text-slate-600">{t("insights.noBundling")}</p>
+              <p className="text-sm text-fg-muted">{t("insights.noBundling")}</p>
             ) : (
               <DataTable
                 dense
@@ -236,9 +236,9 @@ function InsightsContent({ data }: { data: InsightsResponse }) {
           <CardHeader level={3} title={t("insights.outlookTitle")} />
           <CardBody>
             {data.forecast_outlook === null ? (
-              <p className="text-sm text-slate-600">{t("insights.outlookNone")}</p>
+              <p className="text-sm text-fg-muted">{t("insights.outlookNone")}</p>
             ) : (
-              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              <div className="stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <KpiCard label={t("insights.outlookProjected")} value={fmt.idr(data.forecast_outlook.projected_next_30d_revenue)} />
                 <KpiCard label={t("insights.outlookLast")} value={fmt.idr(data.forecast_outlook.last_30d_actual_revenue)} />
                 <KpiCard

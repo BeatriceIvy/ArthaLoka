@@ -36,7 +36,7 @@ export function DatasetGate({ datasetId, title, description, actions, children }
         actions={caps.status === "ready" ? actions : undefined}
       />
       {caps.status === "loading" && (
-        <div className="space-y-5">
+        <div className="space-y-6">
           <SkeletonCards />
           <Skeleton className="h-72 w-full" />
         </div>

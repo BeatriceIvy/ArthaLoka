@@ -14,7 +14,7 @@ export function ScenarioSwitcher() {
   if (!USE_MOCK) return null;
   return (
     <div className="flex items-center gap-1.5 text-xs">
-      <label htmlFor={id} className="text-slate-500">
+      <label htmlFor={id} className="text-fg-subtle">
         {t("shell.scenario")}
       </label>
       <select
@@ -27,7 +27,7 @@ export function ScenarioSwitcher() {
           url.searchParams.delete("scenario");
           window.location.assign(url.toString());
         }}
-        className="h-7 rounded-md border border-warn-100 bg-warn-50 px-1.5 text-xs font-medium text-warn-800"
+        className="h-8 rounded-md border border-warn-line bg-warn-soft px-1.5 text-xs font-medium text-warn"
       >
         {SCENARIOS.map((s) => (
           <option key={s} value={s}>

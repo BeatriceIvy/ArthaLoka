@@ -19,12 +19,12 @@ export function DatasetSwitcher({ onNavigate }: { onNavigate?: () => void }) {
   const known = Boolean(active.id && datasets.some((d) => d.id === active.id));
 
   if (datasets.length === 0) {
-    return <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500">{t("shell.noDatasets")}</p>;
+    return <p className="rounded-lg bg-raised px-3 py-2 text-xs text-fg-subtle">{t("shell.noDatasets")}</p>;
   }
 
   return (
     <div className="space-y-1">
-      <label htmlFor={id} className="text-xs font-medium text-slate-500">
+      <label htmlFor={id} className="text-xs font-medium text-fg-subtle">
         {t("shell.datasetSwitcher")}
       </label>
       <Select

@@ -45,49 +45,38 @@ def suggest_column_mapping(tx_columns: List[str], prod_columns: List[str]) -> Di
     suggestions["tx_join_key"] = None
     suggestions["product_join_key"] = None
     if prod_columns:
-        common_cols = set(tx_columns).intersection(set(prod_columns))
-        id_candidates = [c for c in common_cols if "id" in c.lower() or "sku" in c.lower() or "code" in c.lower()]
+        common_cols = [c for c in tx_columns if c in prod_columns]   # ترتيب ثابت
+        id_candidates = [c for c in common_cols
+                         if any(k in c.lower() for k in ("id", "sku", "code", "kode"))]
         if id_candidates:
             suggestions["tx_join_key"] = id_candidates[0]
             suggestions["product_join_key"] = id_candidates[0]
-        elif common_cols:
-            first_common = list(common_cols)[0]
-            suggestions["tx_join_key"] = first_common
-            suggestions["product_join_key"] = first_common
-
     return suggestions
 
 
 def _clean_numeric_series(series: pd.Series) -> pd.Series:
-    """Bersihkan format mata uang (Rp, $, koma/titik ribuan) lalu konversi ke float."""
     def parse_val(val):
-        if pd.isna(val):
-            return None
-        if isinstance(val, (int, float)):
-            return float(val)
-        s = str(val).strip()
-        # Hapus simbol mata uang dan spasi
-        s = re.sub(r"[^\d,.\-]", "", s)
-        if not s:
-            return None
-        # Jika ada koma & titik: asumsikan format 1.000,50 atau 1,000.50
-        if "," in s and "." in s:
-            if s.rfind(",") > s.rfind("."):
-                s = s.replace(".", "").replace(",", ".")
-            else:
-                s = s.replace(",", "")
-        elif "," in s:
-            # Jika koma diikuti 3 digit di akhir (misal 25,000), anggap pemisah ribuan
-            if re.search(r",\d{3}$", s):
-                s = s.replace(",", "")
-            else:
-                s = s.replace(",", ".")
-        try:
-            return float(s)
-        except ValueError:
-            return None
-
+        if pd.isna(val): return None
+        if isinstance(val, (int, float)): return float(val)
+        s = re.sub(r"[^\d,.\-]", "", str(val))
+        s = re.sub(r"[.,]-+$", "", s).strip(".,")                # "Rp. 25.000,-"
+        if re.fullmatch(r"-?[1-9]\d{0,2}(\.\d{3})+", s): s = s.replace(".", "")    # 1.250.000
+        elif re.fullmatch(r"-?[1-9]\d{0,2}(,\d{3})+", s): s = s.replace(",", "")   # 1,250,000
+        elif "," in s and "." in s:
+            if s.rfind(",") > s.rfind("."): s = s.replace(".", "").replace(",", ".")
+            else: s = s.replace(",", "")
+        elif "," in s: s = s.replace(",", ".")
+        try: return float(s)
+        except ValueError: return None
     return series.apply(parse_val)
+
+def _parse_dates(series: pd.Series) -> pd.Series:
+    s = series.astype(str).str.strip()
+    out = pd.to_datetime(s, format="ISO8601", errors="coerce")   # 2025-01-03
+    rest = out.isna()
+    if rest.any():                                               # 13/01/2025 = يوم/شهر
+        out.loc[rest] = pd.to_datetime(s[rest], format="mixed", dayfirst=True, errors="coerce")
+    return out
 
 
 def process_and_validate_dataset(
@@ -95,7 +84,7 @@ def process_and_validate_dataset(
     dataset: Dataset,
     mapping: ColumnMappingPayload,
 ) -> Tuple[Dict[str, Any], Dict[str, bool]]:
-    df_tx, _ = read_dataset_file(dataset.file_path)
+    df_tx, _ = read_dataset_file(dataset.file_path ,as_text=True)
     total_raw_rows = len(df_tx)
     warnings: List[str] = []
 
@@ -132,7 +121,7 @@ def process_and_validate_dataset(
         dt_str = df_tx[mapping.transaction_date].astype(str).str.strip() + " " + df_tx[mapping.transaction_time].astype(str).str.strip()
         work_df["transaction_date"] = pd.to_datetime(dt_str, errors="coerce")
     else:
-        work_df["transaction_date"] = pd.to_datetime(df_tx[mapping.transaction_date], errors="coerce")
+        work_df["transaction_date"] = _parse_dates(df_tx[mapping.transaction_date])
 
     work_df["total_amount"] = _clean_numeric_series(df_tx[mapping.total_amount])
 

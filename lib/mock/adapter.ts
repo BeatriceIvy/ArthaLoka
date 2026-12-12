@@ -57,11 +57,52 @@ function getReadyRecord(id: string): MockDatasetRecord {
   return record;
 }
 
+function mockAuth(email: string, companyName: string) {
+  return {
+    access_token: "mock-token",
+    token_type: "bearer",
+    user: { id: "mock-user", email, company_name: companyName, created_at: new Date().toISOString() },
+  };
+}
+
 /** In-browser stand-in for the FastAPI backend (NEXT_PUBLIC_USE_MOCK=true). */
 export const mockApi: ArthaApi = {
   async health() {
     await delay(100, 250);
     return { status: "ok", service: "ArthaLoka Backend (mock)" };
+  },
+
+  // Mock mode has no accounts (the app shell skips the login gate); these exist to satisfy the contract.
+  async register({ email, companyName }) {
+    await delay(300, 600);
+    return mockAuth(email, companyName);
+  },
+
+  async login(email) {
+    await delay(300, 600);
+    return mockAuth(email, "Demo Company");
+  },
+
+  async me() {
+    return mockAuth("demo@arthaloka.test", "Demo Company").user;
+  },
+
+  async listDatasets() {
+    await delay(100, 250);
+    return Object.values(readStore()).map((r) => ({
+      dataset_id: r.id,
+      name: r.name,
+      status: r.status,
+      row_count: r.row_count,
+      created_at: r.created_at,
+    }));
+  },
+
+  async deleteDataset(id) {
+    await delay(100, 250);
+    const { [id]: _removed, ...rest } = readStore();
+    void _removed;
+    writeStore(rest);
   },
 
   async uploadDataset({ name, transactionFile, productFile }) {
@@ -151,11 +192,13 @@ export const mockApi: ArthaApi = {
     return buildBreakdown(getReadyRecord(id));
   },
 
-  async getForecast(id, horizonDays) {
+  async getForecast(id, { horizonDays = 30, targetDate }) {
     await delay(600, 1200);
     failIfErrorScenario();
-    if (horizonDays < 7 || horizonDays > 90) throw http(422, "horizon_days harus di antara 7 dan 90.");
-    const result = buildForecast(getReadyRecord(id), horizonDays);
+    if (!targetDate && (horizonDays < 1 || horizonDays > 730)) {
+      throw http(422, "horizon_days harus di antara 1 dan 730.");
+    }
+    const result = buildForecast(getReadyRecord(id), horizonDays, targetDate);
     if ("error" in result) throw http(400, result.error);
     return result;
   },

@@ -21,7 +21,7 @@ interface BarsChartProps {
 
 export function BarsChart({ data, orientation, kind, seriesName, color = CHART.primary }: BarsChartProps) {
   const { fmt } = useT();
-  const { tooltipStyle, valueAxisOrientation, idrAxisWidth } = useChartStyle();
+  const { tooltipStyle, tooltipLabelStyle, tooltipItemStyle, animation, valueAxisOrientation, idrAxisWidth } = useChartStyle();
   const format = (v: number) => (kind === "idr" ? fmt.idr(v) : fmt.number(v));
   const tickValue = (v: number) => (kind === "idr" ? fmt.idrCompact(v) : fmt.compact(v));
 
@@ -32,8 +32,8 @@ export function BarsChart({ data, orientation, kind, seriesName, color = CHART.p
           <CartesianGrid stroke={CHART.grid} strokeDasharray="3 3" horizontal={false} />
           <XAxis type="number" tickFormatter={tickValue} tick={AXIS_TICK} stroke={CHART.grid} />
           <YAxis type="category" dataKey="label" width={150} tick={AXIS_TICK} tickFormatter={(v: string) => truncateLabel(v)} stroke={CHART.grid} interval={0} />
-          <Tooltip contentStyle={tooltipStyle} formatter={(v) => [format(Number(v)), seriesName]} cursor={{ fill: "var(--color-nila-50)" }} />
-          <Bar dataKey="value" name={seriesName} fill={color} radius={[0, 4, 4, 0]} isAnimationActive={false} />
+          <Tooltip contentStyle={tooltipStyle} labelStyle={tooltipLabelStyle} itemStyle={tooltipItemStyle} formatter={(v) => [format(Number(v)), seriesName]} cursor={{ fill: CHART.cursor }} />
+          <Bar dataKey="value" name={seriesName} fill={color} radius={[0, 4, 4, 0]} maxBarSize={36} {...animation} />
         </BarChart>
       </ResponsiveContainer>
     );
@@ -44,8 +44,8 @@ export function BarsChart({ data, orientation, kind, seriesName, color = CHART.p
         <CartesianGrid stroke={CHART.grid} strokeDasharray="3 3" vertical={false} />
         <XAxis dataKey="label" tick={AXIS_TICK} stroke={CHART.grid} interval={0} tickFormatter={(v: string) => truncateLabel(v, 10)} />
         <YAxis orientation={valueAxisOrientation} tickFormatter={tickValue} tick={AXIS_TICK} width={kind === "idr" ? idrAxisWidth : 52} stroke={CHART.grid} />
-        <Tooltip contentStyle={tooltipStyle} formatter={(v) => [format(Number(v)), seriesName]} cursor={{ fill: "var(--color-nila-50)" }} />
-        <Bar dataKey="value" name={seriesName} fill={color} radius={[4, 4, 0, 0]} isAnimationActive={false} />
+        <Tooltip contentStyle={tooltipStyle} labelStyle={tooltipLabelStyle} itemStyle={tooltipItemStyle} formatter={(v) => [format(Number(v)), seriesName]} cursor={{ fill: CHART.cursor }} />
+        <Bar dataKey="value" name={seriesName} fill={color} radius={[4, 4, 0, 0]} maxBarSize={36} {...animation} />
       </BarChart>
     </ResponsiveContainer>
   );

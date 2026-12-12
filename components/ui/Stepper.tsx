@@ -24,7 +24,7 @@ export function Stepper({ steps, currentIndex, label }: StepperProps) {
   return (
     <nav aria-label={label}>
       <p className="sr-only">{t("steps.stepOf", { current: currentIndex + 1, total: steps.length })}</p>
-      <ol className="flex items-center gap-1 overflow-x-auto pb-1 sm:gap-2">
+      <ol className="relative flex items-center gap-1 overflow-x-auto pb-1 sm:gap-2">
         {steps.map((step, i) => {
           const done = i < currentIndex;
           const current = i === currentIndex;
@@ -32,15 +32,15 @@ export function Stepper({ steps, currentIndex, label }: StepperProps) {
             <>
               <span
                 className={cn(
-                  "grid size-7 shrink-0 place-items-center rounded-full text-xs font-semibold ring-1",
-                  done && "bg-zamrud-600 text-white ring-zamrud-600",
-                  current && "bg-nila-700 text-white ring-nila-700",
-                  !done && !current && "bg-white text-slate-500 ring-slate-300",
+                  "grid size-7 shrink-0 place-items-center rounded-full text-xs font-semibold ring-1 transition-colors duration-200",
+                  done && "bg-success-soft text-success ring-success-line",
+                  current && "bg-primary text-on-primary ring-primary ring-offset-2 ring-offset-surface",
+                  !done && !current && "bg-surface text-fg-subtle ring-line",
                 )}
               >
                 {done ? <Icon name="check" className="size-4" /> : <bdi>{i + 1}</bdi>}
               </span>
-              <span className={cn("text-sm whitespace-nowrap", current ? "font-semibold text-slate-900" : "text-slate-600")}>
+              <span className={cn("text-sm whitespace-nowrap", current ? "font-semibold text-fg" : done ? "text-fg-muted" : "text-fg-subtle")}>
                 {step.label}
                 {done && <span className="sr-only"> ({t("steps.completed")})</span>}
               </span>
@@ -49,14 +49,14 @@ export function Stepper({ steps, currentIndex, label }: StepperProps) {
           return (
             <li key={step.id} className="flex shrink-0 items-center gap-1 sm:gap-2" aria-current={current ? "step" : undefined}>
               {step.href && (done || current) ? (
-                <Link href={step.href} className="flex items-center gap-2 rounded-lg px-1 py-1 hover:bg-slate-100">
+                <Link href={step.href} className="flex items-center gap-2 rounded-lg px-1.5 py-1 transition-colors hover:bg-hover pointer-coarse:min-h-11">
                   {inner}
                 </Link>
               ) : (
                 <span className="flex items-center gap-2 px-1 py-1">{inner}</span>
               )}
               {i < steps.length - 1 && (
-                <Icon name="chevron" directional className={cn("size-4", done ? "text-zamrud-600" : "text-slate-300")} />
+                <Icon name="chevron" directional className={cn("size-4", done ? "text-success" : "text-fg-faint")} />
               )}
             </li>
           );

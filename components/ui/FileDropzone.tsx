@@ -49,31 +49,31 @@ export function FileDropzone({ label, help, required, file, onChange, error, dis
 
   return (
     <div className="space-y-1.5">
-      <div className="flex flex-wrap items-center gap-2 text-sm font-medium text-slate-800">
+      <div className="flex flex-wrap items-center gap-2 text-sm font-medium text-fg">
         <label htmlFor={id}>{label}</label>
         {required ? (
-          <span className="rounded bg-nila-50 px-1.5 py-0.5 text-[11px] font-semibold text-nila-700">{t("common.required")}</span>
+          <span className="rounded-md bg-primary-soft px-1.5 py-0.5 text-xs font-semibold text-primary-text">{t("common.required")}</span>
         ) : (
-          <span className="text-xs font-normal text-slate-500">({t("common.optional")})</span>
+          <span className="text-xs font-normal text-fg-subtle">({t("common.optional")})</span>
         )}
       </div>
 
       {file ? (
         <div
           className={cn(
-            "flex items-center gap-3 rounded-lg border bg-white p-3",
-            error ? "border-danger-600" : "border-zamrud-200",
+            "flex animate-fade items-center gap-3 rounded-xl border bg-surface p-3 shadow-xs",
+            error ? "border-danger" : "border-success-line",
           )}
         >
-          <span className="grid size-9 place-items-center rounded-lg bg-zamrud-50 text-zamrud-700">
+          <span className="grid size-9 place-items-center rounded-lg bg-success-soft text-success">
             <Icon name="file" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium text-slate-900" title={file.name}>
+            <p className="truncate text-sm font-medium text-fg" title={file.name}>
               <span className="sr-only">{t("upload.selectedFile")}: </span>
               <Ltr>{file.name}</Ltr>
             </p>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-fg-subtle">
               <Ltr>{fmt.bytes(file.size)}</Ltr>
             </p>
           </div>
@@ -81,7 +81,7 @@ export function FileDropzone({ label, help, required, file, onChange, error, dis
             type="button"
             onClick={() => onChange(null)}
             disabled={disabled}
-            className="grid size-8 place-items-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+            className="pressable grid size-9 place-items-center rounded-lg text-fg-subtle hover:bg-hover hover:text-fg pointer-coarse:size-11"
             aria-label={t("upload.removeFile", { name: file.name })}
           >
             <Icon name="close" className="size-4" />
@@ -96,23 +96,25 @@ export function FileDropzone({ label, help, required, file, onChange, error, dis
           onDragLeave={() => setDragging(false)}
           onDrop={onDrop}
           className={cn(
-            "flex flex-col items-center gap-1 rounded-lg border-2 border-dashed px-4 py-6 text-center transition-colors",
-            dragging ? "border-nila-500 bg-nila-50" : error ? "border-danger-600 bg-danger-50" : "border-slate-300 bg-slate-50",
+            "flex flex-col items-center gap-1.5 rounded-xl border-2 border-dashed px-4 py-8 text-center transition-colors duration-200",
+            dragging ? "border-primary bg-primary-soft" : error ? "border-danger bg-danger-soft" : "border-line-strong bg-raised/50 hover:border-primary hover:bg-primary-soft/50",
           )}
         >
-          <Icon name="upload" className="size-6 text-nila-600" />
-          <p className="text-sm text-slate-700">
+          <span className="mb-1 grid size-11 place-items-center rounded-full bg-surface text-primary-text shadow-xs ring-1 ring-line">
+            <Icon name="upload" className="size-5" />
+          </span>
+          <p className="text-sm text-fg-muted">
             {t("upload.dropHere")}{" "}
             <button
               type="button"
               onClick={() => inputRef.current?.click()}
               disabled={disabled}
-              className="font-semibold text-nila-700 underline underline-offset-2 hover:text-nila-800"
+              className="font-semibold text-primary-text underline underline-offset-2 hover:text-primary-text"
             >
               {t("upload.browse")}
             </button>
           </p>
-          <p className="text-xs text-slate-500">{t("upload.acceptedFormats", { size: fmt.bytes(MAX_FILE_BYTES) })}</p>
+          <p className="text-xs text-fg-subtle">{t("upload.acceptedFormats", { size: fmt.bytes(MAX_FILE_BYTES) })}</p>
         </div>
       )}
 
@@ -132,12 +134,13 @@ export function FileDropzone({ label, help, required, file, onChange, error, dis
         }}
       />
       {help && !error && (
-        <p id={`${id}-help`} className="text-xs text-slate-500">
+        <p id={`${id}-help`} className="text-xs text-fg-subtle">
           {help}
         </p>
       )}
       {error && (
-        <p id={`${id}-error`} className="text-xs font-medium text-danger-600">
+        <p id={`${id}-error`} className="flex items-start gap-1 text-xs font-medium text-danger">
+          <Icon name="alert" className="mt-px size-3.5" />
           {error}
         </p>
       )}

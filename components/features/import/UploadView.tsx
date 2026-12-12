@@ -154,7 +154,7 @@ export function UploadView() {
                 disabled={submitting}
               />
 
-              <div className="flex flex-wrap items-center gap-3 border-t border-slate-100 pt-4">
+              <div className="flex flex-wrap items-center gap-3 border-t border-line-soft pt-4">
                 <Button type="submit" loading={submitting} icon={<Icon name="upload" className="size-4" />}>
                   {submitting ? t("upload.submitting") : t("upload.submit")}
                 </Button>
@@ -164,7 +164,7 @@ export function UploadView() {
                   </Button>
                 )}
               </div>
-              {USE_MOCK && <p className="text-xs text-warn-800">{t("upload.sampleNote")}</p>}
+              {USE_MOCK && <p className="text-xs text-warn">{t("upload.sampleNote")}</p>}
               <p className="sr-only" role="status" aria-live="polite">
                 {submitting ? t("upload.submitting") : ""}
               </p>
@@ -175,10 +175,10 @@ export function UploadView() {
         <Card as="aside" className="h-fit">
           <CardHeader title={t("upload.tipsTitle")} level={2} />
           <CardBody>
-            <ul className="space-y-3 text-sm text-slate-700">
+            <ul className="space-y-3 text-sm text-fg-muted">
               {(["upload.tip1", "upload.tip2", "upload.tip3"] as const).map((key) => (
                 <li key={key} className="flex gap-2">
-                  <Icon name="checkCircle" className="mt-0.5 size-4 text-zamrud-600" />
+                  <Icon name="checkCircle" className="mt-0.5 size-4 text-success" />
                   <span>{t(key)}</span>
                 </li>
               ))}

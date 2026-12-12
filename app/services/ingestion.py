@@ -48,19 +48,18 @@ def detect_delimiter(file_path: str) -> str:
         except csv.Error:
             return ","
 
-def read_dataset_file(file_path: str, nrows: int | None = None) -> tuple[pd.DataFrame, str | None]:
-    """Baca CSV atau XLSX menjadi DataFrame Pandas."""
+def read_dataset_file(file_path: str, nrows: int | None = None, as_text: bool = False):
     ext = os.path.splitext(file_path)[1].lower()
     if ext == ".csv":
-        delimiter = detect_delimiter(file_path)
-        df = pd.read_csv(file_path, sep=delimiter, nrows=nrows)
+        delimiter = detect_delimiter(file_path)          # ← هذا هو السطر الناقص
+        df = pd.read_csv(file_path, sep=delimiter, nrows=nrows, dtype=str if as_text else None)
         return df, delimiter
     elif ext in [".xlsx", ".xls"]:
-        df = pd.read_excel(file_path, nrows=nrows)
+        df = pd.read_excel(file_path, nrows=nrows, dtype=str if as_text else None)
         return df, None
     else:
         raise ValueError("Format file tidak didukung. Gunakan CSV atau XLSX.")
-
+    
 def get_file_preview(file_path: str, limit: int = 10) -> dict:
     """Ambil nama kolom, tipe deteksi awal, dan N baris sampel aman untuk JSON."""
     df_sample, delimiter = read_dataset_file(file_path, nrows=limit)

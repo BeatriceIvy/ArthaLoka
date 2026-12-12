@@ -57,7 +57,7 @@ export function PreviewView({ datasetId }: { datasetId: string }) {
       </PageHeader>
 
       {preview.status === "loading" && (
-        <div className="space-y-5">
+        <div className="space-y-6">
           <SkeletonCards />
           <SkeletonTable rows={8} />
         </div>
@@ -66,8 +66,8 @@ export function PreviewView({ datasetId }: { datasetId: string }) {
       {preview.status === "error" && <DatasetErrorState datasetId={datasetId} error={preview.error} onRetry={preview.reload} />}
 
       {preview.status === "success" && (
-        <div className="space-y-5">
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="space-y-6">
+          <div className="stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <KpiCard label={t("preview.rowCount")} value={fmt.number(preview.data.row_count)} icon="table" />
             <KpiCard label={t("preview.columnCount")} value={fmt.number(preview.data.transactions_preview.columns.length)} icon="columns" />
             <KpiCard
@@ -75,8 +75,8 @@ export function PreviewView({ datasetId }: { datasetId: string }) {
               value={preview.data.transactions_preview.detected_delimiter ? `"${preview.data.transactions_preview.detected_delimiter}"` : t("preview.delimiterNone")}
               icon="file"
             />
-            <div className="flex flex-col rounded-xl border border-slate-200 bg-white p-4 shadow-card">
-              <span className="text-sm font-medium text-slate-600">{t("preview.status")}</span>
+            <div className="flex flex-col rounded-xl border border-line bg-surface p-4 shadow-card sm:p-5">
+              <span className="text-sm font-medium text-fg-muted">{t("preview.status")}</span>
               <span className="mt-3">
                 <StatusBadge status={preview.data.status} />
               </span>
@@ -108,7 +108,7 @@ function FileSection({ title, file }: { title: string; file: FilePreview }) {
       />
       <CardBody className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,2.4fr)]">
         <div>
-          <h3 className="mb-2 text-sm font-semibold text-slate-800">{t("preview.columnsTitle")}</h3>
+          <h3 className="mb-2 text-sm font-semibold text-fg">{t("preview.columnsTitle")}</h3>
           <DataTable
             dense
             caption={t("preview.columnsTitle")}
@@ -122,7 +122,7 @@ function FileSection({ title, file }: { title: string; file: FilePreview }) {
           />
         </div>
         <div className="min-w-0">
-          <h3 className="mb-2 text-sm font-semibold text-slate-800">{t("preview.sampleTitle")}</h3>
+          <h3 className="mb-2 text-sm font-semibold text-fg">{t("preview.sampleTitle")}</h3>
           {file.sample_rows.length === 0 ? (
             <EmptyState title={t("preview.emptyTitle")} description={t("preview.emptyBody")} icon="table" />
           ) : (
@@ -149,7 +149,7 @@ function Cell({ value }: { value: unknown }) {
   const { t } = useT();
   if (value === null || value === undefined || value === "") {
     return (
-      <span className="text-slate-400" aria-label={t("preview.emptyCell")}>
+      <span className="text-fg-subtle" aria-label={t("preview.emptyCell")}>
         {DASH}
       </span>
     );

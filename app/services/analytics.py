@@ -2,8 +2,7 @@ import re
 from typing import Any, Dict, List, Optional
 import numpy as np
 import pandas as pd
-from sklearn.linear_model import Ridge
-from sklearn.metrics import mean_absolute_error
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -11,6 +10,7 @@ from datetime import date
 from typing import Any, Dict, Optional
 
 from app.models.dataset import CanonicalTransaction, Dataset
+from app.services.forecasting import MIN_DAYS, predict_forecaster, train_forecaster
 from app.services.ingestion import read_dataset_file
 
 
@@ -271,20 +271,28 @@ def get_breakdown_analytics(db: Session, dataset: Dataset) -> Dict[str, Any]:
     }
 
 
-def _make_time_features(dates: pd.DatetimeIndex, start_date: pd.Timestamp) -> pd.DataFrame:
-    days_elapsed = (dates - start_date).days.astype(float)
-    dow = dates.dayofweek
-    month = dates.month
+# Cache model terlatih per dataset agar GridSearchCV tidak diulang di tiap request
+# (insights, AI advisor, dan export juga memanggil forecast). Kunci memuat sidik jari data
+# -> otomatis tidak berlaku jika dataset diproses ulang.
+_FORECAST_CACHE: Dict[str, Any] = {}
+_FORECAST_CACHE_MAX = 64
 
-    feats = pd.DataFrame(index=dates)
-    feats["trend"] = days_elapsed
-    feats["is_weekend"] = (dow >= 5).astype(float)
-    # Encoding siklis mingguan & tahunan
-    for d in range(6):
-        feats[f"dow_{d}"] = (dow == d).astype(float)
-    feats["month_sin"] = np.sin(2 * np.pi * month / 12.0)
-    feats["month_cos"] = np.cos(2 * np.pi * month / 12.0)
-    return feats
+
+def clear_forecast_cache(dataset_id: str) -> None:
+    _FORECAST_CACHE.pop(dataset_id, None)
+
+
+def _get_trained_forecaster(dataset: Dataset, daily: pd.Series):
+    fingerprint = (len(daily), str(daily.index.max().date()), round(float(daily.sum()), 2))
+    cached = _FORECAST_CACHE.get(dataset.id)
+    if cached and cached[0] == fingerprint:
+        return cached[1]
+
+    forecaster = train_forecaster(daily)
+    if len(_FORECAST_CACHE) >= _FORECAST_CACHE_MAX:
+        _FORECAST_CACHE.pop(next(iter(_FORECAST_CACHE)))
+    _FORECAST_CACHE[dataset.id] = (fingerprint, forecaster)
+    return forecaster
 
 
 def get_sales_forecast(
@@ -297,13 +305,14 @@ def get_sales_forecast(
 
     daily = (
         df.set_index("transaction_date")["total_amount"]
+        .astype(float)
         .resample("D")
         .sum()
         .asfreq("D", fill_value=0.0)
     )
 
-    if len(daily) < 14:
-        raise ValueError("Minimal dibutuhkan 14 hari data historis untuk menjalankan forecasting.")
+    if len(daily) < MIN_DAYS:
+        raise ValueError(f"Minimal dibutuhkan {MIN_DAYS} hari data historis untuk menjalankan forecasting.")
 
     last_historical_date = daily.index.max().date()
 
@@ -318,45 +327,20 @@ def get_sales_forecast(
     if horizon_days < 1 or horizon_days > 730:
         raise ValueError("Durasi prediksi harus antara 1 hari hingga 730 hari (2 tahun).")
 
-    start_date = daily.index.min()
-    X = _make_time_features(daily.index, start_date)
-    y = daily.values
+    forecaster = _get_trained_forecaster(dataset, daily)
+    points = predict_forecaster(forecaster, horizon_days)
 
-    # Evaluasi akurasi pada 14 hari terakhir (holdout)
-    val_size = min(14, max(3, len(daily) // 5))
-    model_eval = Ridge(alpha=1.0)
-    model_eval.fit(X.iloc[:-val_size], y[:-val_size])
-    val_pred = np.clip(model_eval.predict(X.iloc[-val_size:]), 0, None)
-    val_actual = y[-val_size:]
-
-    mae = float(mean_absolute_error(val_actual, val_pred))
-    non_zero_mask = val_actual > 0
-    mape = (
-        float(np.mean(np.abs((val_actual[non_zero_mask] - val_pred[non_zero_mask]) / val_actual[non_zero_mask])) * 100)
-        if non_zero_mask.any()
-        else None
-    )
-
-    # Latih ulang pada seluruh data untuk prediksi ke depan
-    model_full = Ridge(alpha=1.0)
-    model_full.fit(X, y)
-    residuals = y - model_full.predict(X)
-    std_err = float(np.std(residuals))
-
-    future_dates = pd.date_range(start=daily.index.max() + pd.Timedelta(days=1), periods=horizon_days, freq="D")
-    X_future = _make_time_features(future_dates, start_date)
-    future_pred = np.clip(model_full.predict(X_future), 0, None)
-
+    future_dates = pd.DatetimeIndex([p["date"] for p in points])
     forecast_df = pd.DataFrame(
         {
-            "predicted_revenue": future_pred,
-            "lower_bound": np.clip(future_pred - 1.28 * std_err, 0.0, None),
-            "upper_bound": future_pred + 1.28 * std_err,
+            "predicted_revenue": [p["predicted_revenue"] for p in points],
+            "lower_bound": [p["lower_bound"] for p in points],
+            "upper_bound": [p["upper_bound"] for p in points],
         },
         index=future_dates,
     )
 
-    # Auto-agregasi titik grafik jika horizon panjang (1 tahun) agar chart tetap mulus
+    # Auto-agregasi titik grafik jika horizon panjang agar chart tetap mulus
     if horizon_days <= 60:
         granularity = "daily"
         hist_days = min(30, len(daily))
@@ -394,13 +378,8 @@ def get_sales_forecast(
         "granularity": granularity,
         "last_historical_date": last_historical_date.strftime("%Y-%m-%d"),
         "target_end_date": future_dates[-1].strftime("%Y-%m-%d"),
-        "model_info": {
-            "algorithm": "Ridge Regression (Trend + Day-of-Week + Seasonality)",
-            "training_days": int(len(daily)),
-            "validation_mae": round(mae, 2),
-            "validation_mape_pct": round(mape, 2) if mape is not None else None,
-        },
-        "projected_total_revenue": round(float(future_pred.sum()), 2),
+        "model_info": forecaster.model_info,
+        "projected_total_revenue": round(float(forecast_df["predicted_revenue"].sum()), 2),
         "recent_history": recent_history,
         "forecast": forecast_points,
     }

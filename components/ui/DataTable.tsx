@@ -50,22 +50,22 @@ export function DataTable<Row>({
   }
   return (
     <div
-      className={cn("overflow-auto rounded-lg border border-slate-200", className)}
+      className={cn("overflow-auto rounded-lg border border-line bg-surface", className)}
       style={{ maxHeight }}
       tabIndex={0}
       role="region"
       aria-label={typeof caption === "string" ? caption : undefined}
     >
       <table className="w-full border-collapse text-sm">
-        {caption && <caption className={cn("px-3 py-2 text-start text-xs text-slate-500", captionHidden && "sr-only")}>{caption}</caption>}
-        <thead className="sticky top-0 z-10 bg-slate-50">
+        {caption && <caption className={cn("px-3 py-2 text-start text-xs text-fg-subtle", captionHidden && "sr-only")}>{caption}</caption>}
+        <thead className="sticky top-0 z-10 bg-raised">
           <tr>
             {columns.map((col) => (
               <th
                 key={col.key}
                 scope="col"
                 className={cn(
-                  "border-b border-slate-200 px-3 font-semibold whitespace-nowrap text-slate-700",
+                  "border-b border-line px-3 text-xs font-semibold tracking-wide whitespace-nowrap text-fg-muted",
                   dense ? "py-2" : "py-2.5",
                   ALIGN[col.align ?? "start"],
                   col.className,
@@ -78,15 +78,15 @@ export function DataTable<Row>({
         </thead>
         <tbody>
           {rows.map((row, index) => (
-            <tr key={rowKey(row, index)} className="odd:bg-white even:bg-slate-50/60 hover:bg-nila-50/40">
+            <tr key={rowKey(row, index)} className="transition-colors duration-100 hover:bg-hover/60">
               {columns.map((col) => {
                 const content = col.cell(row, index);
                 return (
                   <td
                     key={col.key}
                     className={cn(
-                      "border-b border-slate-100 px-3 align-top text-slate-800 [&_.ltr-isolate]:whitespace-nowrap",
-                      dense ? "py-1.5" : "py-2",
+                      "border-b border-line-soft px-3 align-top text-fg tabular-nums [&_.ltr-isolate]:whitespace-nowrap",
+                      dense ? "py-1.5" : "py-2.5",
                       ALIGN[col.align ?? "start"],
                       col.truncate && "max-w-[16rem] truncate",
                       col.className,

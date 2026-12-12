@@ -1,5 +1,4 @@
 import os
-import shutil
 import uuid
 from typing import Optional
 
@@ -8,7 +7,9 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.database import get_db
+from app.core.security import get_current_user, get_owned_dataset
 from app.models.dataset import Dataset
+from app.models.user import User
 from app.schemas.dataset import (
     ColumnMappingPayload,
     DatasetPreviewResponse,
@@ -16,6 +17,7 @@ from app.schemas.dataset import (
     ProcessDatasetResponse,
     SuggestMappingResponse,
 )
+from app.services.analytics import clear_forecast_cache
 from app.services.ingestion import get_file_preview, read_dataset_file
 from app.services.validation import process_and_validate_dataset, suggest_column_mapping
 
@@ -24,18 +26,36 @@ router = APIRouter(prefix="/api/datasets", tags=["Datasets & Ingestion"])
 ALLOWED_EXTENSIONS = {".csv", ".xlsx", ".xls"}
 
 
-def _save_upload_file(upload_file: UploadFile, prefix: str) -> str:
-    ext = os.path.splitext(upload_file.filename)[1].lower()
+def _save_upload_file(upload_file: UploadFile, prefix: str, owner_id: str) -> str:
+    ext = os.path.splitext(upload_file.filename or "")[1].lower()
     if ext not in ALLOWED_EXTENSIONS:
         raise HTTPException(status_code=400, detail=f"Format file {ext} tidak didukung. Gunakan CSV/XLSX.")
 
-    os.makedirs(settings.STORAGE_DIR, exist_ok=True)
-    unique_name = f"{prefix}_{uuid.uuid4().hex}{ext}"
-    file_path = os.path.join(settings.STORAGE_DIR, unique_name)
+    # Folder terpisah per tenant; nama file acak (aman dari path traversal).
+    tenant_dir = os.path.join(settings.STORAGE_DIR, owner_id)
+    os.makedirs(tenant_dir, exist_ok=True)
+    file_path = os.path.join(tenant_dir, f"{prefix}_{uuid.uuid4().hex}{ext}")
 
-    with open(file_path, "wb") as buffer:
-        shutil.copyfileobj(upload_file.file, buffer)
+    max_bytes = settings.MAX_UPLOAD_MB * 1024 * 1024
+    written = 0
+    try:
+        with open(file_path, "wb") as buffer:
+            while chunk := upload_file.file.read(1024 * 1024):
+                written += len(chunk)
+                if written > max_bytes:
+                    raise HTTPException(status_code=413, detail=f"Ukuran file melebihi batas {settings.MAX_UPLOAD_MB} MB.")
+                buffer.write(chunk)
+    except Exception:
+        if os.path.exists(file_path):
+            os.remove(file_path)
+        raise
     return file_path
+
+
+def _remove_files(*paths: Optional[str]) -> None:
+    for path in paths:
+        if path and os.path.exists(path):
+            os.remove(path)
 
 
 @router.post("/upload", response_model=DatasetUploadResponse)
@@ -44,21 +64,24 @@ def upload_dataset(
     transaction_file: UploadFile = File(..., description="File transaksi utama (CSV/XLSX)"),
     product_file: Optional[UploadFile] = File(None, description="File master produk opsional (CSV/XLSX)"),
     db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
 ):
-    tx_path = _save_upload_file(transaction_file, "tx")
-    prod_path = _save_upload_file(product_file, "prod") if product_file else None
+    tx_path = _save_upload_file(transaction_file, "tx", user.id)
+    try:
+        prod_path = _save_upload_file(product_file, "prod", user.id) if product_file else None
+    except Exception:
+        _remove_files(tx_path)
+        raise
 
     try:
         df_tx, delimiter = read_dataset_file(tx_path)
         row_count = len(df_tx)
     except Exception as e:
-        if os.path.exists(tx_path):
-            os.remove(tx_path)
-        if prod_path and os.path.exists(prod_path):
-            os.remove(prod_path)
+        _remove_files(tx_path, prod_path)
         raise HTTPException(status_code=400, detail=f"Gagal membaca file transaksi: {str(e)}")
 
     dataset = Dataset(
+        owner_id=user.id,
         name=name,
         file_path=tx_path,
         product_file_path=prod_path,
@@ -86,10 +109,9 @@ def preview_dataset(
     dataset_id: str,
     limit: int = 10,
     db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
 ):
-    dataset = db.query(Dataset).filter(Dataset.id == dataset_id).first()
-    if not dataset:
-        raise HTTPException(status_code=404, detail="Dataset tidak ditemukan.")
+    dataset = get_owned_dataset(db, dataset_id, user)
 
     tx_preview = get_file_preview(dataset.file_path, limit=limit)
     prod_preview = (
@@ -112,10 +134,9 @@ def preview_dataset(
 def get_suggested_mapping(
     dataset_id: str,
     db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
 ):
-    dataset = db.query(Dataset).filter(Dataset.id == dataset_id).first()
-    if not dataset:
-        raise HTTPException(status_code=404, detail="Dataset tidak ditemukan.")
+    dataset = get_owned_dataset(db, dataset_id, user)
 
     df_tx, _ = read_dataset_file(dataset.file_path)
     tx_cols = list(df_tx.columns)
@@ -140,10 +161,9 @@ def process_dataset(
     dataset_id: str,
     payload: Optional[ColumnMappingPayload] = Body(default=None),
     db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
 ):
-    dataset = db.query(Dataset).filter(Dataset.id == dataset_id).first()
-    if not dataset:
-        raise HTTPException(status_code=404, detail="Dataset tidak ditemukan.")
+    dataset = get_owned_dataset(db, dataset_id, user)
 
     # 1. Auto-detect mapping dari header file
     df_tx, _ = read_dataset_file(dataset.file_path)
@@ -185,6 +205,9 @@ def process_dataset(
         db.rollback()
         raise HTTPException(status_code=500, detail=f"Gagal memproses dataset: {str(e)}")
 
+    # Data berubah -> model forecast lama tidak berlaku lagi
+    clear_forecast_cache(dataset.id)
+
     return ProcessDatasetResponse(
         dataset_id=dataset.id,
         status=dataset.status,
@@ -194,11 +217,18 @@ def process_dataset(
 
 
 @router.get("")
-def list_datasets(db: Session = Depends(get_db)):
-    rows = db.query(Dataset).order_by(Dataset.created_at.desc()).all()
+def list_datasets(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    """Hanya dataset milik akun ini."""
+    rows = (
+        db.query(Dataset)
+        .filter(Dataset.owner_id == user.id)
+        .order_by(Dataset.created_at.desc())
+        .all()
+    )
     return [
         {
             "id": d.id,
+            "dataset_id": d.id,  # frontend membaca dataset_id
             "name": d.name,
             "status": d.status,
             "row_count": d.row_count,
@@ -206,3 +236,14 @@ def list_datasets(db: Session = Depends(get_db)):
         }
         for d in rows
     ]
+
+
+@router.delete("/{dataset_id}", status_code=204)
+def delete_dataset(dataset_id: str, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    """Hapus permanen dataset, file mentah, dan seluruh transaksi hasil olahannya."""
+    dataset = get_owned_dataset(db, dataset_id, user)
+    paths = (dataset.file_path, dataset.product_file_path)
+    db.delete(dataset)
+    db.commit()
+    _remove_files(*paths)
+    clear_forecast_cache(dataset_id)

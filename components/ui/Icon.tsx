@@ -1,33 +1,45 @@
 import { cn } from "@/lib/cn";
 
-/** Minimal inline icon set (24px grid, stroke icons). Decorative by default. */
+/**
+ * ArthaLoka icon set: drawn for this project on a 24px grid, 1.75 stroke,
+ * round caps and joins, 2px corner radius. Decorative by default.
+ * Add an icon by adding one path string (several sub-paths are fine).
+ */
+const CIRCLE = "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z";
+
 const PATHS = {
-  home: "M3 10.5 12 3l9 7.5M5 9v11h5v-6h4v6h5V9",
-  upload: "M12 16V4m0 0-4.5 4.5M12 4l4.5 4.5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4",
-  table: "M3 5h18v14H3zM3 10h18M3 15h18M9 5v14",
-  columns: "M4 6h7M4 12h7M4 18h7M15 6h5M15 12h5M15 18h5M11 6l4 0M11 12h4M11 18h4",
-  check: "m5 12.5 4.5 4.5L19 7",
-  checkCircle: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm-4-9 2.8 2.8L16.5 9",
-  xCircle: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm-3-12 6 6m0-6-6 6",
-  chart: "M4 20V10m6 10V4m6 16v-7m4 7H3",
-  box: "M21 8 12 3 3 8m18 0v8l-9 5m9-13-9 5m0 8-9-5V8m9 13v-8M3 8l9 5",
-  trend: "m3 17 6-6 4 4 8-8m0 0h-5m5 0v5",
-  bulb: "M9 18h6m-5 3h4M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.1 1 1.8V16h5v-.3c0-.7.4-1.4 1-1.8A6 6 0 0 0 12 3Z",
-  menu: "M4 6h16M4 12h16M4 18h16",
+  home: "M3.5 10.2 12 3.5l8.5 6.7M5.5 8.6V19a1 1 0 0 0 1 1H10v-5.5h4V20h3.5a1 1 0 0 0 1-1V8.6",
+  upload: "M12 15V4M7.5 8.5 12 4l4.5 4.5M4 14.5V18a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3.5",
+  table: "M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM3 9.5h18M3 14.5h18M9 9.5V20",
+  columns: "M3 7h5M3 17h5M16 7h5M16 17h5M8 7c4 0 4 10 8 10M8 17c4 0 4-10 8-10",
+  check: "m4.5 12.5 5 5 10-11",
+  checkCircle: `${CIRCLE}m-3.5-8.8 2.5 2.5 4.6-5`,
+  xCircle: `${CIRCLE}m-2.8-11.8 5.6 5.6m0-5.6-5.6 5.6`,
+  chart: "M4 4v15a1 1 0 0 0 1 1h15M8.5 16v-4M13 16V8M17.5 16v-6",
+  box: "M12 3.2 20 7.5v9l-8 4.3-8-4.3v-9l8-4.3ZM4 7.5l8 4.3 8-4.3M12 11.8v9M8 5.4l8 4.3",
+  trend: "m3 17.5 6-6 4 4 8-8M15.5 7.5H21V13",
+  bulb: "M9.5 18h5M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.2v.5h5V16c0-.9.4-1.7 1.1-2.2A6 6 0 0 0 12 3Z",
+  menu: "M4 6.5h16M4 12h16M4 17.5h16",
   close: "M6 6l12 12M18 6 6 18",
-  chevron: "m9 6 6 6-6 6",
-  arrowRight: "M5 12h14m-5-5 5 5-5 5",
-  arrowUp: "M12 19V5m-6 6 6-6 6 6",
-  arrowDown: "M12 5v14m6-6-6 6-6-6",
-  globe: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm-9-9h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9s1-6.5 3.5-9Z",
-  alert: "M12 9v4m0 4h.01M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z",
-  info: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-5v-5m0-3h.01",
-  lock: "M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z",
-  file: "M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8l-5-5Zm0 0v5h5",
-  refresh: "M20 11a8 8 0 0 0-14.9-3.5M4 4v4h4m-4 5a8 8 0 0 0 14.9 3.5M20 20v-4h-4",
+  chevron: "m9.5 6 6 6-6 6",
+  arrowRight: "M5 12h14M13.5 6.5 19 12l-5.5 5.5",
+  arrowUp: "M12 19V5M6.5 10.5 12 5l5.5 5.5",
+  arrowDown: "M12 5v14M17.5 13.5 12 19l-5.5-5.5",
+  globe: `${CIRCLE}M3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9s1-6.5 3.5-9Z`,
+  alert: "M12 9.5v4M12 17h.01M10.3 4.2 2.8 17.5a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0Z",
+  info: `${CIRCLE}M12 16.5v-5M12 8h.01`,
+  lock: "M7.5 10.5V8a4.5 4.5 0 0 1 9 0v2.5M6 10.5h12a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8.5a1 1 0 0 1 1-1ZM12 14.5V17",
+  file: "M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5ZM14 3v5h5M9 13h6M9 17h4",
+  refresh: "M20 12a8 8 0 0 1-14.3 4.9M4 12a8 8 0 0 1 14.3-4.9M18.5 3.5v3.8h-3.8M5.5 20.5v-3.8h3.8",
   database: "M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3Zm0 0v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3",
-  calendar: "M4 6h16v14H4zM4 10h16M8 3v4m8-4v4",
-  sparkle: "M12 3v4m0 10v4M3 12h4m10 0h4M6 6l2.5 2.5m7 7L18 18M6 18l2.5-2.5m7-7L18 6",
+  calendar: "M6 5h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM4 10h16M8.5 3v4M15.5 3v4",
+  logout: "M14.5 4H18a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3.5M9.5 7.5 5 12l4.5 4.5M5 12h10",
+  user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM5 20.5a7 7 0 0 1 14 0",
+  building: "M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M15 9h2a2 2 0 0 1 2 2v10M3 21h18M9 7.5h2M9 11.5h2M9 15.5h2",
+  sparkle: "M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9-1.9 5.1-1.9-5.1L5 10.5l5.1-1.9L12 3.5ZM18.5 16.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7.7-1.8Z",
+  sun: "M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM12 2.5v2M12 19.5v2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M2.5 12h2M19.5 12h2M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4",
+  moon: "M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z",
+  monitor: "M4 4.5h16a1 1 0 0 1 1 1V16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5.5a1 1 0 0 1 1-1ZM8.5 20.5h7M12 17v3.5",
 } as const;
 
 export type IconName = keyof typeof PATHS;
@@ -47,7 +59,7 @@ export function Icon({ name, className, directional, label }: IconProps) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth={1.8}
+      strokeWidth={1.75}
       strokeLinecap="round"
       strokeLinejoin="round"
       className={cn("size-5 shrink-0", directional && "rtl:-scale-x-100", className)}

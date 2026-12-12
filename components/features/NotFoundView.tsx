@@ -9,7 +9,13 @@ export function NotFoundView() {
   const { t } = useT();
   return (
     <Card>
-      <EmptyState title={t("states.errorTitle")} icon="alert" action={<ButtonLink href="/">{t("common.goToDashboard")}</ButtonLink>} />
+      <EmptyState
+        title={t("states.pageNotFoundTitle")}
+        description={t("states.pageNotFoundBody")}
+        illustration="notFound"
+        className="py-14"
+        action={<ButtonLink href="/">{t("common.goToDashboard")}</ButtonLink>}
+      />
     </Card>
   );
 }

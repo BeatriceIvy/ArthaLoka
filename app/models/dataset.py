@@ -23,6 +23,7 @@ class Dataset(Base):
 
     transactions = relationship("CanonicalTransaction", back_populates="dataset", cascade="all, delete-orphan")
     ai_summary_cache = Column(JSON, nullable=True)
+    owner_id = Column(String(36), ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=True)
 
 
 class CanonicalTransaction(Base):

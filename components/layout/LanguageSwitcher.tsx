@@ -8,7 +8,7 @@ import { useT } from "@/lib/i18n/I18nProvider";
 export function LanguageSwitcher({ className }: { className?: string }) {
   const { t, locale, setLocale, isSwitching } = useT();
   return (
-    <div role="group" aria-label={t("shell.language")} className={cn("inline-flex rounded-lg border border-slate-300 bg-white p-0.5", className)}>
+    <div role="group" aria-label={t("shell.language")} className={cn("inline-flex rounded-lg bg-raised p-0.5 ring-1 ring-line ring-inset", className)}>
       {LOCALES.map((code) => {
         const active = code === locale;
         return (
@@ -21,8 +21,8 @@ export function LanguageSwitcher({ className }: { className?: string }) {
             onClick={() => setLocale(code)}
             title={LOCALE_META[code].nativeName}
             className={cn(
-              "h-7 min-w-9 rounded-md px-2 text-xs font-semibold transition-colors",
-              active ? "bg-nila-700 text-white" : "text-slate-600 hover:bg-slate-100",
+              "pressable h-8 min-w-9 rounded-md px-2 text-xs font-semibold disabled:cursor-progress pointer-coarse:h-10",
+              active ? "bg-surface text-fg shadow-xs ring-1 ring-line" : "text-fg-subtle hover:text-fg",
             )}
           >
             {code === "ar" ? LOCALE_META.ar.nativeName : LOCALE_META[code].short}

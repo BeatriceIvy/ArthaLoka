@@ -454,19 +454,51 @@ export function buildBreakdown(record: MockDatasetRecord): BreakdownResponse {
   };
 }
 
-export function buildForecast(record: MockDatasetRecord, horizon: number): ForecastResponse | { error: string } {
+/** Sums daily points into week (label = Monday ending the week) or month (label = first day) buckets. */
+function bucketKey(date: string, granularity: "weekly" | "monthly"): string {
+  const ms = Date.parse(`${date}T00:00:00Z`);
+  if (granularity === "monthly") return `${date.slice(0, 7)}-01`;
+  const dow = (new Date(ms).getUTCDay() + 6) % 7; // Monday = 0
+  return isoDay(ms + ((7 - dow) % 7) * DAY_MS);
+}
+
+function sumBy<T extends { date: string }>(rows: T[], granularity: "weekly" | "monthly", fields: (keyof T)[]): T[] {
+  const buckets = new Map<string, Record<string, number>>();
+  for (const row of rows) {
+    const key = bucketKey(row.date, granularity);
+    const acc = buckets.get(key) ?? Object.fromEntries(fields.map((f) => [String(f), 0]));
+    for (const f of fields) acc[String(f)] += Number(row[f]);
+    buckets.set(key, acc);
+  }
+  return [...buckets.entries()].map(([date, acc]) => ({
+    date,
+    ...Object.fromEntries(Object.entries(acc).map(([k, v]) => [k, round2(v)])),
+  })) as unknown as T[];
+}
+
+export function buildForecast(record: MockDatasetRecord, horizonDays: number, targetDate?: string): ForecastResponse | { error: string } {
   const series = dailySeries(record);
   if (series.length < 14) return { error: "Minimal dibutuhkan 14 hari data historis untuk menjalankan forecasting." };
+  const lastDate = series[series.length - 1].date;
+  const last = Date.parse(`${lastDate}T00:00:00Z`);
+
+  let horizon = horizonDays;
+  if (targetDate) {
+    const target = Date.parse(`${targetDate}T00:00:00Z`);
+    if (!(target > last)) return { error: `Tanggal prediksi harus setelah data terakhir (${lastDate}).` };
+    horizon = Math.round((target - last) / DAY_MS);
+  }
+  if (horizon < 1 || horizon > 730) return { error: "Durasi prediksi harus antara 1 hari hingga 730 hari (2 tahun)." };
+
   const rand = mulberry32(hashString(record.id) ^ horizon);
   const recent = series.slice(-28);
   const base = recent.reduce((s, d) => s + d.revenue, 0) / recent.length;
-  const last = Date.parse(`${series[series.length - 1].date}T00:00:00Z`);
-  const forecast = Array.from({ length: horizon }, (_, i) => {
+  const daily = Array.from({ length: horizon }, (_, i) => {
     const ms = last + (i + 1) * DAY_MS;
     const dow = (new Date(ms).getUTCDay() + 6) % 7;
     const weekend = dow >= 5 ? 1.25 : dow === 4 ? 1.08 : 0.95;
-    const predicted = base * weekend * (1 + i * 0.0015) * (0.97 + rand() * 0.06);
-    const spread = predicted * (0.09 + i * 0.002);
+    const predicted = base * weekend * (0.97 + rand() * 0.06);
+    const spread = base * 0.09;
     return {
       date: isoDay(ms),
       predicted_revenue: round2(predicted),
@@ -474,17 +506,73 @@ export function buildForecast(record: MockDatasetRecord, horizon: number): Forec
       upper_bound: round2(predicted + spread),
     };
   });
+  const projected = round2(daily.reduce((s, f) => s + f.predicted_revenue, 0));
+
+  const granularity = horizon <= 60 ? "daily" : horizon <= 180 ? "weekly" : "monthly";
+  const histDays = granularity === "daily" ? 30 : granularity === "weekly" ? 90 : 365;
+  const history = series.slice(-histDays).map((d) => ({ date: d.date, actual_revenue: d.revenue }));
+  const forecast =
+    granularity === "daily" ? daily : sumBy(daily, granularity, ["predicted_revenue", "lower_bound", "upper_bound"]);
+  const recentHistory = granularity === "daily" ? history : sumBy(history, granularity, ["actual_revenue"]);
+
+  const tuned = series.length >= 49;
+  const holdoutDays = series.length >= 120 ? 28 : series.length >= 70 ? 14 : 7;
+  const mae = round2(base * 0.081);
+  const row = (model: string, label: string, params: Record<string, number | string | null>, cv: number, hold: number, mape: number, selected = false) => ({
+    model, label, best_params: params, cv_mae: round2(base * cv), holdout_mae: round2(base * hold),
+    holdout_mape_pct: mape, holdout_wape_pct: round2(mape * 0.95), selected,
+  });
+  const comparison = tuned
+    ? [
+        row("elastic_net", "Elastic Net", { elasticnet__alpha: 0.01, elasticnet__l1_ratio: 0.5 }, 0.081, 0.115, 12.4),
+        row("ridge", "Ridge Regression", { ridge__alpha: 10 }, 0.082, 0.121, 13.1),
+        row("trend_gradient_boosting", "Trend + Gradient Boosting", { base__learning_rate: 0.03, base__max_depth: 2, base__n_estimators: 200 }, 0.083, 0.094, 9.8),
+        row("ridge_no_month", "Ridge (tanpa fitur bulan)", { base__ridge__alpha: 1 }, 0.084, 0.088, 9.1),
+        row("level_weekday", "Recent Level x Weekday Index", { level_days: 28 }, 0.085, 0.081, 8.74, true),
+        row("trend_random_forest", "Trend + Random Forest", { base__max_depth: 4, base__min_samples_leaf: 5 }, 0.086, 0.097, 10.2),
+        row("weekday_profile", "Weekday Profile (baseline)", { recent_weeks: 8 }, 0.089, 0.076, 7.9),
+      ]
+    : [];
+
   return {
     dataset_id: record.id,
     horizon_days: horizon,
-    model_info: {
-      algorithm: "Ridge Regression (Trend + Day-of-Week + Seasonality)",
-      training_days: series.length,
-      validation_mae: round2(base * 0.081),
-      validation_mape_pct: 8.74,
-    },
-    projected_total_revenue: round2(forecast.reduce((s, f) => s + f.predicted_revenue, 0)),
-    recent_history: series.slice(-30).map((d) => ({ date: d.date, actual_revenue: d.revenue })),
+    granularity,
+    last_historical_date: lastDate,
+    target_end_date: daily[daily.length - 1].date,
+    model_info: tuned
+      ? {
+          algorithm: "Recent Level x Weekday Index (dipilih otomatis via GridSearchCV + TimeSeriesSplit)",
+          best_model: "level_weekday",
+          best_params: { level_days: 28 },
+          grid_search: true,
+          training_days: series.length,
+          validation_mae: mae,
+          validation_mape_pct: 8.74,
+          validation_wape_pct: 8.3,
+          cv_mae: round2(base * 0.085),
+          cv_folds: 3,
+          holdout_days: holdoutDays,
+          improvement_vs_baseline_pct: round2(((base * 0.076 - mae) / (base * 0.076)) * 100),
+          interval: "±1.28 × std error holdout (~80%)",
+          model_comparison: comparison,
+        }
+      : {
+          algorithm: "Recent Level x Weekday Index (data terlalu pendek untuk GridSearchCV)",
+          best_model: "level_weekday",
+          best_params: { level_days: Math.min(14, series.length) },
+          grid_search: false,
+          training_days: series.length,
+          validation_mae: null,
+          validation_mape_pct: null,
+          validation_wape_pct: null,
+          cv_mae: null,
+          holdout_days: 0,
+          model_comparison: [],
+          notes: `Tuning butuh >= 49 hari data; saat ini ${series.length} hari.`,
+        },
+    projected_total_revenue: projected,
+    recent_history: recentHistory,
     forecast,
   };
 }

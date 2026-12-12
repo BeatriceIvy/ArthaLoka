@@ -22,7 +22,7 @@ export function BackendNote({ className }: { className?: string }) {
   const { t, locale } = useT();
   if (locale === "id") return null;
   return (
-    <p className={cn("flex items-start gap-1.5 text-xs text-slate-500", className)}>
+    <p className={cn("flex items-start gap-1.5 text-xs text-fg-subtle", className)}>
       <Icon name="globe" className="mt-px size-3.5" />
       <span>{t("states.backendNote")}</span>
     </p>

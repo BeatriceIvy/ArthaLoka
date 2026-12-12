@@ -23,7 +23,7 @@ export function CapabilityMatrix({ datasetId, capabilities, note }: { datasetId:
         actions={<Badge tone="primary">{tn("capabilities.summary", enabledCount, { total: CAPABILITY_KEYS.length })}</Badge>}
       />
       <CardBody className="py-1">
-        <ul className="divide-y divide-slate-100">
+        <ul className="divide-y divide-line-soft">
           {CAPABILITY_KEYS.map((key) => {
             const on = capabilities[key];
             return (
@@ -40,15 +40,15 @@ export function CapabilityMatrix({ datasetId, capabilities, note }: { datasetId:
                   )}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium text-slate-900">{t(`capabilities.items.${key}.label`)}</p>
-                  <p className="text-xs text-slate-600">
+                  <p className="text-sm font-medium text-fg">{t(`capabilities.items.${key}.label`)}</p>
+                  <p className="text-xs text-fg-muted">
                     {on ? t(`capabilities.items.${key}.enabled`) : t(`capabilities.items.${key}.disabled`)}
                   </p>
                 </div>
                 {!on && MAPPING_DRIVEN.includes(key) && (
                   <Link
                     href={datasetPath(datasetId, "mapping")}
-                    className="text-xs font-semibold text-nila-700 underline-offset-2 hover:underline"
+                    className="text-xs font-semibold text-primary-text underline-offset-2 hover:underline"
                   >
                     {t("common.goToMapping")}
                   </Link>

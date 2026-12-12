@@ -33,21 +33,21 @@ export function DashboardView() {
         }
       />
 
-      <div className="space-y-6">
-        <Card as="section" className="overflow-hidden" aria-labelledby="hero-title">
-          <div className="grid gap-6 bg-gradient-to-br from-nila-700 to-nila-900 p-5 text-white sm:p-7 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="stagger space-y-6">
+        <Card as="section" className="overflow-hidden border-transparent" aria-labelledby="hero-title">
+          <div className="grid gap-6 bg-gradient-to-br from-hero-from to-hero-to p-5 text-white sm:p-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
             <div>
-              <h2 id="hero-title" className="text-xl font-semibold sm:text-2xl">
+              <h2 id="hero-title" className="text-xl font-semibold tracking-tight sm:text-2xl">
                 {t("dashboard.heroTitle")}
               </h2>
-              <p className="mt-2 max-w-2xl text-sm text-nila-100">{t("dashboard.heroBody")}</p>
+              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-hero-muted">{t("dashboard.heroBody")}</p>
             </div>
             <div>
-              <h3 className="text-sm font-semibold text-zamrud-200">{t("dashboard.howTitle")}</h3>
-              <ol className="mt-2 space-y-2 text-sm text-nila-50">
+              <h3 className="text-sm font-semibold text-white">{t("dashboard.howTitle")}</h3>
+              <ol className="mt-3 space-y-2.5 text-sm text-hero-muted">
                 {(["dashboard.how1", "dashboard.how2", "dashboard.how3", "dashboard.how4"] as const).map((key, i) => (
                   <li key={key} className="flex gap-2">
-                    <span className="grid size-5 shrink-0 place-items-center rounded-full bg-zamrud-600 text-[11px] font-semibold">
+                    <span className="grid size-5 shrink-0 place-items-center rounded-full bg-white/15 text-xs font-semibold text-white ring-1 ring-white/25">
                       <bdi>{i + 1}</bdi>
                     </span>
                     <span>{t(key)}</span>
@@ -67,6 +67,7 @@ export function DashboardView() {
               <EmptyState
                 title={t("dashboard.emptyTitle")}
                 description={t("dashboard.emptyBody")}
+                illustration="datasets"
                 icon="upload"
                 action={
                   <ButtonLink href="/import" icon={<Icon name="upload" className="size-4" />}>
@@ -75,7 +76,7 @@ export function DashboardView() {
                 }
               />
             ) : (
-              <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+              <ul className="stagger grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                 {datasets.map((d) => (
                   <DatasetCard key={d.id} entry={d} selected={d.id === active.id} />
                 ))}
@@ -95,17 +96,17 @@ function DatasetCard({ entry, selected }: { entry: DatasetEntry; selected: boole
   return (
     <li
       className={cn(
-        "flex flex-col gap-3 rounded-xl border bg-white p-4",
-        selected ? "border-nila-500 ring-2 ring-nila-100" : "border-slate-200",
+        "flex flex-col gap-3 rounded-xl border bg-surface p-4 transition-[border-color,box-shadow] duration-200 sm:p-5",
+        selected ? "border-primary ring-3 ring-primary-line" : "border-line hover:border-line-strong hover:shadow-card-hover",
       )}
     >
       <div className="flex items-start justify-between gap-2">
-        <h3 className="min-w-0 truncate font-semibold text-slate-900" title={entry.name}>
+        <h3 className="min-w-0 truncate font-semibold text-fg" title={entry.name}>
           <bdi>{entry.name}</bdi>
         </h3>
         <StatusBadge status={entry.status} />
       </div>
-      <dl className="space-y-1 text-xs text-slate-600">
+      <dl className="space-y-1 text-xs text-fg-muted">
         <div>
           <dt className="sr-only">{t("dashboard.uploadedAt", { date: "" })}</dt>
           <dd>{t("dashboard.uploadedAt", { date: fmt.date(entry.created_at) })}</dd>
@@ -134,7 +135,7 @@ function DatasetCard({ entry, selected }: { entry: DatasetEntry; selected: boole
           </ButtonLink>
         )}
         {selected ? (
-          <span className="inline-flex h-8 items-center gap-1 px-2 text-xs font-medium text-nila-700">
+          <span className="inline-flex h-8 items-center gap-1 px-2 text-xs font-medium text-primary-text">
             <Icon name="check" className="size-4" />
             {t("dashboard.selected")}
           </span>

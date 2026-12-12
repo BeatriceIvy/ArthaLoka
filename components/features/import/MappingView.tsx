@@ -185,17 +185,17 @@ function MappingForm({ datasetId, suggestion, previous }: MappingFormProps) {
     return (
       <li key={field} className="grid gap-2 py-3.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:items-start sm:gap-6">
         <div className="min-w-0">
-          <label htmlFor={id} className="flex flex-wrap items-center gap-2 text-sm font-medium text-slate-900">
+          <label htmlFor={id} className="flex flex-wrap items-center gap-2 text-sm font-medium text-fg">
             {t(`fields.${field}.label`)}
-            <code className="text-[11px] font-normal text-slate-500" dir="ltr">
+            <code className="text-xs font-normal text-fg-subtle" dir="ltr">
               {field}
             </code>
             {required && <Badge tone="primary">{t("common.required")}</Badge>}
           </label>
-          <p id={helpId} className="mt-0.5 text-xs text-slate-500">
+          <p id={helpId} className="mt-0.5 text-xs text-fg-subtle">
             {t(`fields.${field}.help`)}
             {unlocks && (
-              <span className="block text-zamrud-700">
+              <span className="block text-success">
                 {t("mapping.unlocks", { features: unlocks.map((c) => t(`capabilities.items.${c}.label`)).join(", ") })}
               </span>
             )}
@@ -242,10 +242,10 @@ function MappingForm({ datasetId, suggestion, previous }: MappingFormProps) {
                 {t("mapping.fromProductFile")}
               </Badge>
             )}
-            {!suggested[field] && !values[field] && <span className="text-slate-500">{t("mapping.noSuggestion")}</span>}
+            {!suggested[field] && !values[field] && <span className="text-fg-subtle">{t("mapping.noSuggestion")}</span>}
           </div>
           {error && (
-            <p id={`${id}-error`} className="text-xs font-medium text-danger-600">
+            <p id={`${id}-error`} className="text-xs font-medium text-danger">
               {error}
             </p>
           )}
@@ -258,13 +258,13 @@ function MappingForm({ datasetId, suggestion, previous }: MappingFormProps) {
     <form onSubmit={onSubmit} noValidate className="space-y-5">
       {apiError && <ErrorState error={apiError} title={t("mapping.processFailed")} />}
       {showErrors && errorCount > 0 && (
-        <p role="alert" className="rounded-lg border border-danger-100 bg-danger-50 px-3 py-2 text-sm font-medium text-danger-800">
+        <p role="alert" className="rounded-lg border border-danger-line bg-danger-soft px-3 py-2 text-sm font-medium text-danger">
           {tn("mapping.errorSummary", errorCount)}
         </p>
       )}
       {previous && (
-        <p className="flex items-center gap-2 text-sm text-slate-600">
-          <Icon name="info" className="size-4 text-nila-600" />
+        <p className="flex items-center gap-2 text-sm text-fg-muted">
+          <Icon name="info" className="size-4 text-primary-text" />
           {t("mapping.previouslyUsed")}
         </p>
       )}
@@ -272,14 +272,14 @@ function MappingForm({ datasetId, suggestion, previous }: MappingFormProps) {
       <Card as="section" aria-labelledby="map-required">
         <CardHeader id="map-required" title={t("mapping.requiredSection")} description={t("mapping.requiredSectionHelp")} />
         <CardBody className="py-1">
-          <ul className="divide-y divide-slate-100">{REQUIRED_FIELDS.map((f) => renderRow(f, true))}</ul>
+          <ul className="divide-y divide-line-soft">{REQUIRED_FIELDS.map((f) => renderRow(f, true))}</ul>
         </CardBody>
       </Card>
 
       <Card as="section" aria-labelledby="map-optional">
         <CardHeader id="map-optional" title={t("mapping.optionalSection")} description={t("mapping.optionalSectionHelp")} />
         <CardBody className="py-1">
-          <ul className="divide-y divide-slate-100">{OPTIONAL_FIELDS.map((f) => renderRow(f, false))}</ul>
+          <ul className="divide-y divide-line-soft">{OPTIONAL_FIELDS.map((f) => renderRow(f, false))}</ul>
         </CardBody>
       </Card>
 
@@ -287,13 +287,13 @@ function MappingForm({ datasetId, suggestion, previous }: MappingFormProps) {
         <Card as="section" aria-labelledby="map-join">
           <CardHeader id="map-join" title={t("mapping.joinSection")} description={t("mapping.joinSectionHelp")} />
           <CardBody className="py-1">
-            <ul className="divide-y divide-slate-100">{JOIN_FIELDS.map((f) => renderRow(f, false))}</ul>
+            <ul className="divide-y divide-line-soft">{JOIN_FIELDS.map((f) => renderRow(f, false))}</ul>
           </CardBody>
         </Card>
       )}
 
       {duplicates.length > 0 && (
-        <ul className="space-y-1 rounded-lg border border-warn-100 bg-warn-50 px-3 py-2 text-sm text-warn-800">
+        <ul className="space-y-1 rounded-lg border border-warn-line bg-warn-soft px-3 py-2 text-sm text-warn">
           {duplicates.map((column) => (
             <li key={column} className="flex items-center gap-2">
               <Icon name="alert" className="size-4" />
@@ -303,7 +303,7 @@ function MappingForm({ datasetId, suggestion, previous }: MappingFormProps) {
         </ul>
       )}
 
-      <div className="sticky bottom-0 z-10 -mx-3 flex flex-wrap items-center gap-3 border-t border-slate-200 bg-slate-50/95 px-3 py-3 backdrop-blur sm:mx-0 sm:rounded-xl sm:border sm:bg-white/95">
+      <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center gap-3 border-t border-line bg-canvas/95 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-xl sm:border sm:bg-surface/95 sm:shadow-pop">
         <Button type="submit" loading={submitting} icon={<Icon name="check" className="size-4" />}>
           {submitting ? t("mapping.submitting") : t("mapping.submit")}
         </Button>

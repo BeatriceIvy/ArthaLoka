@@ -67,7 +67,7 @@ function ProductsBody({ datasetId, caps, topN }: { datasetId: string; caps: Capa
   }
   if (products.status === "loading") {
     return (
-      <div className="space-y-5">
+      <div className="space-y-6">
         <SkeletonCards count={2} className="xl:grid-cols-2" />
         <SkeletonTable rows={8} />
       </div>
@@ -102,7 +102,7 @@ function ProductsContent({ datasetId, caps, data }: { datasetId: string; caps: C
   const minRow = top[top.length - 1];
 
   return (
-    <div className="space-y-6">
+    <div className="stagger space-y-6">
       {!data.enriched_with_product_master && (
         <UnavailableNotice
           title={t("products.notEnrichedTitle")}
@@ -118,7 +118,7 @@ function ProductsContent({ datasetId, caps, data }: { datasetId: string; caps: C
         />
       )}
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="stagger grid gap-4 sm:grid-cols-2">
         <KpiCard label={t("products.uniqueProducts")} icon="box" value={fmt.number(data.total_unique_products)} />
         <KpiCard label={t("products.occurrences")} icon="table" value={fmt.number(data.total_item_occurrences)} />
       </div>
@@ -145,7 +145,7 @@ function ProductsContent({ datasetId, caps, data }: { datasetId: string; caps: C
             columns={[
               { key: "rank", header: t("products.rank"), align: "center", cell: (_, i) => <Ltr>{fmt.number(i + 1)}</Ltr> },
               { key: "name", header: t("products.product"), truncate: true, cell: (p) => <bdi>{p.product_name}</bdi> },
-              { key: "cat", header: t("products.category"), truncate: true, cell: (p) => (p.category ? <bdi>{p.category}</bdi> : <span className="text-slate-400">—</span>) },
+              { key: "cat", header: t("products.category"), truncate: true, cell: (p) => (p.category ? <bdi>{p.category}</bdi> : <span className="text-fg-subtle">—</span>) },
               { key: "times", header: t("products.timesOrdered"), align: "end", cell: (p) => <Ltr>{fmt.number(p.times_ordered)}</Ltr> },
               { key: "share", header: t("products.share"), align: "end", cell: (p) => <Ltr>{fmt.percent(p.share_pct, { decimals: 2 })}</Ltr> },
               {
@@ -156,7 +156,7 @@ function ProductsContent({ datasetId, caps, data }: { datasetId: string; caps: C
                   </span>
                 ),
                 align: "end",
-                cell: (p) => (p.estimated_revenue === null ? <span className="text-slate-400" title={t("products.notEnrichedBody")}>—</span> : <Ltr>{fmt.idr(p.estimated_revenue)}</Ltr>),
+                cell: (p) => (p.estimated_revenue === null ? <span className="text-fg-subtle" title={t("products.notEnrichedBody")}>—</span> : <Ltr>{fmt.idr(p.estimated_revenue)}</Ltr>),
               },
             ]}
           />

@@ -13,7 +13,7 @@ interface SegmentedProps<T extends string | number> {
 /** Small toggle group (granularity, top-N, horizon). Keyboard focusable buttons with aria-pressed. */
 export function Segmented<T extends string | number>({ label, options, value, onChange, className }: SegmentedProps<T>) {
   return (
-    <div role="group" aria-label={label} className={cn("inline-flex rounded-lg border border-slate-300 bg-white p-0.5", className)}>
+    <div role="group" aria-label={label} className={cn("inline-flex rounded-lg bg-raised p-0.5 ring-1 ring-line ring-inset", className)}>
       {options.map((option) => {
         const active = option.value === value;
         return (
@@ -23,8 +23,8 @@ export function Segmented<T extends string | number>({ label, options, value, on
             aria-pressed={active}
             onClick={() => onChange(option.value)}
             className={cn(
-              "h-7 rounded-md px-2.5 text-xs font-semibold whitespace-nowrap transition-colors",
-              active ? "bg-nila-700 text-white" : "text-slate-600 hover:bg-slate-100",
+              "pressable h-8 rounded-md px-3 text-xs font-semibold whitespace-nowrap pointer-coarse:h-10",
+              active ? "bg-surface text-fg shadow-xs ring-1 ring-line" : "text-fg-muted hover:text-fg",
             )}
           >
             {option.label}

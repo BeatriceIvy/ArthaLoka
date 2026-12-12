@@ -23,7 +23,7 @@ interface TrendChartProps {
 /** Area chart over time (revenue or transactions). */
 export function TrendChart({ data, granularity, kind, seriesName, color = CHART.primary, axisTitle }: TrendChartProps) {
   const { fmt } = useT();
-  const { tooltipStyle, valueAxisOrientation, idrAxisWidth } = useChartStyle();
+  const { tooltipStyle, tooltipLabelStyle, tooltipItemStyle, animation, valueAxisOrientation, idrAxisWidth } = useChartStyle();
   const tick = (value: string) => (granularity === "monthly" ? fmt.monthYear(value) : fmt.dayMonth(value));
   const full = (value: string) => (granularity === "monthly" ? fmt.monthYear(value) : fmt.date(value));
   const format = (v: number) => (kind === "idr" ? fmt.idr(v) : fmt.number(v));
@@ -34,8 +34,8 @@ export function TrendChart({ data, granularity, kind, seriesName, color = CHART.
       <AreaChart data={data} margin={{ top: 8, right: 12, bottom: 4, left: 4 }}>
         <defs>
           <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={color} stopOpacity={0.25} />
-            <stop offset="100%" stopColor={color} stopOpacity={0.02} />
+            <stop offset="0%" stopColor={color} stopOpacity={0.22} />
+            <stop offset="100%" stopColor={color} stopOpacity={0} />
           </linearGradient>
         </defs>
         <CartesianGrid stroke={CHART.grid} strokeDasharray="3 3" vertical={false} />
@@ -48,8 +48,8 @@ export function TrendChart({ data, granularity, kind, seriesName, color = CHART.
           stroke={CHART.grid}
           label={{ value: axisTitle, angle: -90, position: valueAxisOrientation === "left" ? "insideLeft" : "insideRight", style: { ...AXIS_TICK, textAnchor: "middle" }, offset: 8 }}
         />
-        <Tooltip contentStyle={tooltipStyle} labelFormatter={(l) => full(String(l))} formatter={(v) => [format(Number(v)), seriesName]} />
-        <Area type="monotone" dataKey="value" name={seriesName} stroke={color} strokeWidth={2} fill={`url(#${gradientId})`} isAnimationActive={false} />
+        <Tooltip contentStyle={tooltipStyle} labelStyle={tooltipLabelStyle} itemStyle={tooltipItemStyle} cursor={{ stroke: CHART.axis, strokeDasharray: "3 3" }} labelFormatter={(l) => full(String(l))} formatter={(v) => [format(Number(v)), seriesName]} />
+        <Area type="monotone" dataKey="value" name={seriesName} stroke={color} strokeWidth={2} fill={`url(#${gradientId})`} activeDot={{ r: 4, strokeWidth: 2, stroke: CHART.surface }} {...animation} />
       </AreaChart>
     </ResponsiveContainer>
   );
