@@ -69,3 +69,13 @@ export function Select({ invalid, className, children, ...rest }: ComponentProps
     </select>
   );
 }
+
+export function Textarea({ invalid, className, ...rest }: ComponentProps<"textarea"> & { invalid?: boolean }) {
+  return (
+    <textarea
+      className={cn(CONTROL, "min-h-24 resize-y py-2.5 leading-relaxed", invalid ? "border-danger" : "border-line-strong", className)}
+      aria-invalid={invalid || undefined}
+      {...rest}
+    />
+  );
+}

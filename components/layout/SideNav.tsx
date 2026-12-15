@@ -31,6 +31,7 @@ const ANALYTICS_ITEMS: NavItemDef[] = [
   { section: "products", label: "nav.products", icon: "box", capability: "product_analytics" },
   { section: "forecast", label: "nav.forecast", icon: "trend", capability: "forecasting" },
   { section: "insights", label: "nav.insights", icon: "bulb", capability: null },
+  { section: "advisor", label: "nav.advisor", icon: "sparkle", capability: null },
 ];
 
 /** Sidebar content (desktop sidebar and mobile drawer). Items are gated by capabilities. */

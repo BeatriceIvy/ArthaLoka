@@ -280,6 +280,37 @@ export interface InsightsResponse {
   } | null;
 }
 
+// ---------- AI advisor (Gemini, optional) ----------
+
+/** `ai_report` of `GET /api/analytics/{id}/ai-summary`. Written by Gemini (or by rules when AI is off), in Indonesian. */
+export interface AiReport {
+  headline?: string;
+  executive_summary?: string;
+  key_strengths?: string[];
+  critical_risks?: string[];
+  action_plan_7_days?: { day_focus: string; action: string; expected_impact: string }[];
+  creative_promo_ideas?: { promo_name: string; mechanism: string; target_segment: string }[];
+}
+
+export interface AiSummaryResponse {
+  dataset_id: string;
+  /** `rule_based_fallback`: no API key, or every Gemini model failed. */
+  mode: "gemini_ai" | "rule_based_fallback";
+  model?: string;
+  cached: boolean;
+  warning?: string;
+  ai_report: AiReport;
+  fallback_recommendations?: string[];
+}
+
+/** `POST /api/analytics/{id}/ask`. `model === "rule_based_fallback"` means the AI could not answer. */
+export interface AdvisorAnswer {
+  dataset_id: string;
+  model: string;
+  question: string;
+  answer: string;
+}
+
 // ---------- Adapter contract ----------
 
 export interface UploadInput {
@@ -334,4 +365,6 @@ export interface ArthaApi {
   getBreakdown(datasetId: string): Promise<BreakdownResponse>;
   getForecast(datasetId: string, request: ForecastRequest): Promise<ForecastResponse>;
   getInsights(datasetId: string): Promise<InsightsResponse>;
+  getAiSummary(datasetId: string, forceRefresh?: boolean): Promise<AiSummaryResponse>;
+  askAdvisor(datasetId: string, question: string): Promise<AdvisorAnswer>;
 }

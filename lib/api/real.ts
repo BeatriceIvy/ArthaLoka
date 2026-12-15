@@ -61,4 +61,14 @@ export const realApi: ArthaApi = {
 
   // Requested route (see BACKEND_REQUESTS.md). A 404 is shown as "endpoint not available".
   getInsights: (id) => request(`/api/analytics/${encodeURIComponent(id)}/insights`, { timeoutMs: LONG }),
+
+  // Gemini can take a while and the backend retries several models, so both calls get the long timeout.
+  getAiSummary: (id, forceRefresh = false) =>
+    request(`/api/analytics/${encodeURIComponent(id)}/ai-summary`, {
+      query: { force_refresh: forceRefresh ? "true" : undefined },
+      timeoutMs: LONG,
+    }),
+
+  askAdvisor: (id, question) =>
+    request(`/api/analytics/${encodeURIComponent(id)}/ask`, { method: "POST", json: { question }, timeoutMs: LONG }),
 };

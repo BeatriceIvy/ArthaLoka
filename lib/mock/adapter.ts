@@ -208,4 +208,67 @@ export const mockApi: ArthaApi = {
     failIfErrorScenario();
     return buildInsights(getReadyRecord(id));
   },
+
+  async getAiSummary(id) {
+    await delay(900, 1600);
+    failIfErrorScenario();
+    const record = getReadyRecord(id);
+    return {
+      dataset_id: id,
+      mode: "gemini_ai",
+      model: "demo",
+      cached: false,
+      ai_report: buildMockAiReport(record),
+    };
+  },
+
+  async askAdvisor(id, question) {
+    await delay(900, 1600);
+    failIfErrorScenario();
+    const record = getReadyRecord(id);
+    const overview = buildOverview(record);
+    const insights = buildInsights(record);
+    const top = insights.recommendations[0];
+    const idr = (n: number) => `Rp ${Math.round(n).toLocaleString("id-ID")}`;
+    return {
+      dataset_id: id,
+      model: "demo",
+      question,
+      answer: [
+        `Berdasarkan data "${record.name}", total omzet tercatat ${idr(overview.kpi.total_revenue)} dari ${overview.kpi.total_transactions.toLocaleString("id-ID")} transaksi, dengan rata-rata ${idr(overview.kpi.average_order_value)} per transaksi.`,
+        top ? `Prioritas utama saat ini: ${top.title}. ${top.action}` : "Belum ada rekomendasi prioritas tinggi dari data ini.",
+        "(Jawaban contoh dari mode demo. Dengan backend dan GEMINI_API_KEY, jawaban ditulis oleh Gemini dari angka agregat data Anda.)",
+      ].join("\n\n"),
+    };
+  },
 };
+
+/** A Gemini-shaped report built from the mock analytics, so the advisor page can be demoed offline. */
+function buildMockAiReport(record: MockDatasetRecord) {
+  const overview = buildOverview(record);
+  const insights = buildInsights(record);
+  const idr = (n: number) => `Rp ${Math.round(n).toLocaleString("id-ID")}`;
+  const growth = overview.kpi.last_30d_growth_pct;
+  const recs = insights.recommendations;
+  const bundles = insights.bundling_opportunities;
+  return {
+    headline: `Omzet ${idr(overview.kpi.total_revenue)} dari ${overview.kpi.total_transactions.toLocaleString("id-ID")} transaksi${growth !== null ? `, tumbuh ${growth.toFixed(1)}% dalam 30 hari terakhir` : ""}.`,
+    executive_summary: `Bisnis "${record.name}" mencatat rata-rata ${idr(overview.kpi.average_daily_revenue)} per hari dengan nilai belanja rata-rata ${idr(overview.kpi.average_order_value)}. Pola penjualan stabil dengan beberapa hari anomali yang perlu diperiksa. Peluang terbesar ada pada paket bundling produk yang sering dibeli bersama dan pada optimasi jam sepi.`,
+    key_strengths: [
+      `Rata-rata nilai transaksi ${idr(overview.kpi.average_order_value)}.`,
+      ...(bundles[0] ? [`${bundles[0].item_a} dan ${bundles[0].item_b} sering dibeli bersamaan (${bundles[0].co_occurrence_count} kali).`] : []),
+      ...(growth !== null && growth > 0 ? [`Omzet 30 hari terakhir naik ${growth.toFixed(1)}%.`] : []),
+    ],
+    critical_risks: recs.filter((r) => r.priority === "high").map((r) => `${r.title}: ${r.finding}`),
+    action_plan_7_days: recs.slice(0, 3).map((r, i) => ({
+      day_focus: `Hari ${i * 2 + 1}-${i * 2 + 2}`,
+      action: r.action,
+      expected_impact: r.title,
+    })),
+    creative_promo_ideas: bundles.slice(0, 2).map((b) => ({
+      promo_name: `Paket ${b.item_a} + ${b.item_b}`,
+      mechanism: "Harga paket khusus untuk pembelian bersamaan.",
+      target_segment: "Pelanggan reguler pada jam sepi",
+    })),
+  };
+}

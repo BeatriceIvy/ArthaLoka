@@ -1,5 +1,5 @@
 /** URL helpers so the dataset id always lives in the path (refreshable/shareable). */
-export const DATASET_SECTIONS = ["preview", "mapping", "validation", "overview", "products", "forecast", "insights"] as const;
+export const DATASET_SECTIONS = ["preview", "mapping", "validation", "overview", "products", "forecast", "insights", "advisor"] as const;
 export type DatasetSection = (typeof DATASET_SECTIONS)[number];
 
 export function datasetPath(id: string, section: DatasetSection): string {
