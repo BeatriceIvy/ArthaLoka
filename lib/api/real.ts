@@ -1,4 +1,4 @@
-import { request } from "./http";
+import { request, requestBlob } from "./http";
 import type { ArthaApi } from "./types";
 
 const LONG = 120_000;
@@ -71,4 +71,7 @@ export const realApi: ArthaApi = {
 
   askAdvisor: (id, question) =>
     request(`/api/analytics/${encodeURIComponent(id)}/ask`, { method: "POST", json: { question }, timeoutMs: LONG }),
+
+  // The report also runs the 30-day forecast, so it gets the long timeout.
+  downloadExcelReport: (id) => requestBlob(`/api/analytics/${encodeURIComponent(id)}/export-excel`, LONG),
 };

@@ -367,4 +367,6 @@ export interface ArthaApi {
   getInsights(datasetId: string): Promise<InsightsResponse>;
   getAiSummary(datasetId: string, forceRefresh?: boolean): Promise<AiSummaryResponse>;
   askAdvisor(datasetId: string, question: string): Promise<AdvisorAnswer>;
+  /** The .xlsx report built by the backend. Not available in demo mode. */
+  downloadExcelReport(datasetId: string): Promise<Blob>;
 }

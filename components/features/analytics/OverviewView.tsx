@@ -20,13 +20,19 @@ import { UnavailableNotice } from "@/components/ui/UnavailableNotice";
 import { CHART } from "@/lib/theme/chart";
 import { BreakdownSection } from "./BreakdownSection";
 import { DatasetGate } from "./DatasetGate";
+import { ExportExcelButton } from "./ExportExcelButton";
 
 const GRANULARITIES: Granularity[] = ["daily", "weekly", "monthly"];
 
 export function OverviewView({ datasetId }: { datasetId: string }) {
   const { t } = useT();
   return (
-    <DatasetGate datasetId={datasetId} title={t("overview.title")} description={t("overview.description")}>
+    <DatasetGate
+      datasetId={datasetId}
+      title={t("overview.title")}
+      description={t("overview.description")}
+      actions={<ExportExcelButton datasetId={datasetId} />}
+    >
       {(caps) => <OverviewBody datasetId={datasetId} caps={caps} />}
     </DatasetGate>
   );

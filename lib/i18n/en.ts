@@ -350,6 +350,12 @@ export const en: Dictionary = {
     loadFailed: "Could not load this section",
     mappingHint: "Column mapping can unlock this section.",
   },
+  export: {
+    excel: "Download Excel report",
+    preparing: "Preparing report…",
+    preparingHelp: "The report includes a 30-day forecast, so it can take a few seconds.",
+    demoUnavailable: "The Excel report is built by the backend server, so it is not available in demo mode.",
+  },
   overview: {
     title: "Business overview",
     description: "Key KPIs, sales trends and performance patterns from the processed data.",

@@ -81,3 +81,31 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   }
   return body as T;
 }
+
+/** Authenticated binary download (e.g. the Excel report). Errors are normalised like `request`. */
+export async function requestBlob(path: string, timeoutMs = DEFAULT_TIMEOUT_MS): Promise<Blob> {
+  const headers: Record<string, string> = { Accept: "*/*" };
+  const token = getToken();
+  if (token) headers.Authorization = `Bearer ${token}`;
+  let response: Response;
+  try {
+    response = await fetch(buildUrl(path), { headers, signal: AbortSignal.timeout(timeoutMs), cache: "no-store" });
+  } catch (error) {
+    throw toApiError(error);
+  }
+  if (!response.ok) {
+    let detail = "";
+    try {
+      detail = extractDetail(await response.json());
+    } catch {
+      // non-JSON error body: keep the status only
+    }
+    if (response.status === 401) clearSession({ expired: true });
+    throw new ApiError("http", response.status, detail);
+  }
+  try {
+    return await response.blob();
+  } catch (error) {
+    throw toApiError(error);
+  }
+}

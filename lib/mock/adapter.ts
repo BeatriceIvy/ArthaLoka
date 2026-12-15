@@ -241,6 +241,11 @@ export const mockApi: ArthaApi = {
       ].join("\n\n"),
     };
   },
+
+  // The report is built by the backend; demo mode does not fake a file (the button is disabled there).
+  async downloadExcelReport() {
+    throw new ApiError("http", 501, "");
+  },
 };
 
 /** A Gemini-shaped report built from the mock analytics, so the advisor page can be demoed offline. */

@@ -354,6 +354,12 @@ export const id = {
     loadFailed: "Gagal memuat bagian ini",
     mappingHint: "Pemetaan kolom dapat membuka bagian ini.",
   },
+  export: {
+    excel: "Unduh laporan Excel",
+    preparing: "Menyiapkan laporan…",
+    preparingHelp: "Laporan ini memuat proyeksi 30 hari, jadi bisa memerlukan beberapa detik.",
+    demoUnavailable: "Laporan Excel dibuat oleh server backend, jadi tidak tersedia di mode demo.",
+  },
   overview: {
     title: "Ringkasan bisnis",
     description: "KPI utama, tren penjualan, dan pola performa dari data yang sudah diproses.",
