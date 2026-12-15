@@ -83,30 +83,43 @@ def _build_business_context(db: Session, dataset: Dataset) -> Dict[str, Any]:
     }
 
 
-def _build_offline_ai_report(context: Dict[str, Any]) -> Dict[str, Any]:
-    """Susun laporan terstruktur rapi dari engine Python jika semua model Gemini sedang 503."""
-    kpi = context.get("kpi", {})
-    recs = context.get("rule_based_recommendations", [])
-    top_prods = context.get("top_products", [])
-    bundling = context.get("bundling_opportunities", [])
-    forecast = context.get("forecast_outlook", {})
+def _id_num(value: float) -> str:
+    """Angka dengan pemisah ribuan gaya Indonesia (titik)."""
+    return f"{value:,.0f}".replace(",", ".")
 
-    total_rev = kpi.get("total_revenue", 0)
-    total_trx = kpi.get("total_transactions", 0)
-    avg_order = kpi.get("average_order_value", 0)
+
+def _build_offline_ai_report(context: Dict[str, Any]) -> Dict[str, Any]:
+    """Susun laporan terstruktur dari engine Python jika Gemini tidak tersedia (tanpa API key / semua model gagal).
+
+    Hanya memakai field yang benar-benar dihasilkan engine analitik:
+    top_products[*].times_ordered, bundling_opportunities[*].co_occurrence_count/support_pct,
+    forecast_outlook.expected_change_pct (forecast_outlook bisa None).
+    """
+    kpi = context.get("kpi") or {}
+    recs = context.get("rule_based_recommendations") or []
+    top_prods = context.get("top_products") or []
+    bundling = context.get("bundling_opportunities") or []
+    forecast = context.get("forecast_outlook") or {}
+
+    total_rev = kpi.get("total_revenue") or 0
+    total_trx = kpi.get("total_transactions") or 0
+    avg_order = kpi.get("average_order_value") or 0
+    change_pct = forecast.get("expected_change_pct")
 
     strengths = []
-    if top_prods:
+    if top_prods and top_prods[0].get("times_ordered"):
         p1 = top_prods[0]
         strengths.append(
-            f"Produk unggulan '{p1.get('product_name', '-')}' memimpin penjualan dengan {p1.get('total_quantity', 0):,} unit terjual."
+            f"Produk unggulan '{p1.get('product_name', '-')}' paling sering dipesan: "
+            f"{_id_num(p1['times_ordered'])} kali ({p1.get('share_pct', 0)}% dari semua item)."
         )
     if avg_order:
-        strengths.append(f"Rata-rata nilai transaksi (AOV) tercatat sebesar Rp {avg_order:,.0f} dari {total_trx:,} transaksi.")
+        strengths.append(f"Rata-rata nilai transaksi (AOV) Rp {_id_num(avg_order)} dari {_id_num(total_trx)} transaksi.")
     if bundling:
         b1 = bundling[0]
         strengths.append(
-            f"Peluang cross-selling kuat antara {b1.get('item_a')} dan {b1.get('item_b')} (lift {b1.get('lift', 0)}x)."
+            f"Peluang cross-selling: {b1.get('item_a')} dan {b1.get('item_b')} dibeli bersamaan "
+            f"{_id_num(b1.get('co_occurrence_count', 0))} kali ({b1.get('support_pct', 0)}% dari transaksi multi-item)."
         )
     if not strengths:
         strengths.append("Data transaksi historis lengkap dan siap digunakan untuk evaluasi rutin.")
@@ -119,7 +132,7 @@ def _build_offline_ai_report(context: Dict[str, Any]) -> Dict[str, Any]:
 
     action_plan = [
         {
-            "day_focus": f"Prioritas {idx + 1} ({r.get('category', 'Operasional').title()})",
+            "day_focus": f"Prioritas {idx + 1} ({str(r.get('category') or 'operasional').replace('_', ' ').title()})",
             "action": r.get("action", r.get("finding", "")),
             "expected_impact": r.get("title", "Peningkatan efisiensi operasional dan omzet"),
         }
@@ -129,7 +142,10 @@ def _build_offline_ai_report(context: Dict[str, Any]) -> Dict[str, Any]:
     promos = [
         {
             "promo_name": f"Paket Bundling {b.get('item_a')} + {b.get('item_b')}",
-            "mechanism": f"Tawarkan harga paket khusus untuk pembelian bersamaan (confidence {b.get('confidence', 0)}%).",
+            "mechanism": (
+                f"Tawarkan harga paket khusus untuk pembelian bersamaan "
+                f"(sudah dibeli bersama {_id_num(b.get('co_occurrence_count', 0))} kali)."
+            ),
             "target_segment": "Pelanggan reguler & jam operasional non-puncak",
         }
         for b in bundling[:2]
@@ -141,12 +157,17 @@ def _build_offline_ai_report(context: Dict[str, Any]) -> Dict[str, Any]:
         }
     ]
 
-    growth_pct = forecast.get("growth_percentage", 0)
+    headline = f"Total omzet tercatat Rp {_id_num(total_rev)} dari {_id_num(total_trx)} transaksi"
+    if change_pct is not None:
+        headline += f", dengan proyeksi 30 hari ke depan {change_pct:+.1f}% dibanding 30 hari terakhir."
+    else:
+        headline += "."
+
     return {
-        "headline": f"Total omzet tercatat Rp {total_rev:,.0f} dari {total_trx:,} transaksi dengan proyeksi pertumbuhan {growth_pct:+.1f}%.",
+        "headline": headline,
         "executive_summary": (
-            f"Bisnis '{context.get('business_name')}' membukukan pendapatan Rp {total_rev:,.0f} dengan rata-rata "
-            f"nilai belanja Rp {avg_order:,.0f} per transaksi. Berdasarkan analisis pola transaksi otomatis, "
+            f"Bisnis '{context.get('business_name')}' membukukan pendapatan Rp {_id_num(total_rev)} dengan rata-rata "
+            f"nilai belanja Rp {_id_num(avg_order)} per transaksi. Berdasarkan analisis pola transaksi otomatis, "
             f"terdapat beberapa peluang optimasi jadwal operasional dan paket bundling produk untuk menjaga momentum omzet."
         ),
         "key_strengths": strengths,
