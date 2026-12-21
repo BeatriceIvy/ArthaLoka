@@ -42,7 +42,15 @@ export function BarsChart({ data, orientation, kind, seriesName, color = CHART.p
     <ResponsiveContainer width="100%" height="100%">
       <BarChart data={data} margin={{ top: 8, right: 12, bottom: 4, left: 4 }}>
         <CartesianGrid stroke={CHART.grid} strokeDasharray="3 3" vertical={false} />
-        <XAxis dataKey="label" tick={AXIS_TICK} stroke={CHART.grid} interval={0} tickFormatter={(v: string) => truncateLabel(v, 10)} />
+        {/* Few bars (weekdays): label each one. Many bars (hours): evenly spaced labels, so they never overlap. */}
+        <XAxis
+          dataKey="label"
+          tick={AXIS_TICK}
+          stroke={CHART.grid}
+          interval={data.length > 7 ? "equidistantPreserveStart" : 0}
+          minTickGap={8}
+          tickFormatter={(v: string) => truncateLabel(v, 10)}
+        />
         <YAxis orientation={valueAxisOrientation} tickFormatter={tickValue} tick={AXIS_TICK} width={kind === "idr" ? idrAxisWidth : 52} stroke={CHART.grid} />
         <Tooltip contentStyle={tooltipStyle} labelStyle={tooltipLabelStyle} itemStyle={tooltipItemStyle} formatter={(v) => [format(Number(v)), seriesName]} cursor={{ fill: CHART.cursor }} />
         <Bar dataKey="value" name={seriesName} fill={color} radius={[4, 4, 0, 0]} maxBarSize={36} {...animation} />
